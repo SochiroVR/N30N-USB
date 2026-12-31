@@ -6,12 +6,12 @@ Eine Aufnahme auf den Desktop ziehen oder einen Ordner vom PC auf die Steam Fram
 
 Deutsch, Englisch, Französisch, Spanisch, Niederländisch, Russisch und vereinfachtes Chinesisch sind integriert. Die App startet in der Windows-Anzeigesprache, sonst auf Englisch. Unten rechts kannst du die Sprache sofort wechseln und mit **Wie Windows** zur Automatik zurückkehren. Die manuelle Wahl steht unter `%LOCALAPPDATA%\N30N\USB\language.txt`. Windows-Dialoge folgen den Systemeinstellungen.
 
-## Download für Windows · 1.0.1
+## Download für Windows · 1.1.0
 
 | Paket | Prüfsumme |
 | --- | --- |
-| [**Windows 64 Bit · x64**](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x64.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x64.zip.sha256) |
-| [Windows 32 Bit · x86](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x86.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x86.zip.sha256) |
+| [**Windows 64 Bit · x64**](https://github.com/SochiroVR/N30N-USB/releases/download/v1.1.0/N30N-USB-Steam-Frame-1.1.0-win-x64.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.1.0/N30N-USB-Steam-Frame-1.1.0-win-x64.zip.sha256) |
+| [Windows 32 Bit · x86](https://github.com/SochiroVR/N30N-USB/releases/download/v1.1.0/N30N-USB-Steam-Frame-1.1.0-win-x86.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.1.0/N30N-USB-Steam-Frame-1.1.0-win-x86.zip.sha256) |
 
 Unter **Windows → Einstellungen → System → Info** findest du deinen Systemtyp. Lade das passende Windows-Paket herunter. Die von GitHub automatisch erzeugten Archive „Source code“ enthalten nur die Projektdateien.
 
