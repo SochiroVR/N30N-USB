@@ -1,0 +1,18 @@
+﻿N30N USB 1.0.0 – Nutzungsbedingungen
+
+N30N USB darf kostenlos heruntergeladen, auf eigenen PCs entpackt,
+vervielfältigt und zum Übertragen eigener oder rechtmäßig genutzter Dateien
+verwendet werden. Das gilt auch für den Einsatz in eigenen Videos.
+Diese Fassung erteilt keine Erlaubnis zur Veröffentlichung durch Dritte oder
+zur separaten Verwendung der N30N-Marken, Logos und Gestaltungselemente.
+
+Für die Schrift Oxanium gilt ausschließlich die SIL Open Font License 1.1.
+Der vollständige Lizenztext einschließlich Copyright-Hinweis liegt als
+OFL.txt bei und ist in der Anwendung über „Hilfe & Lizenzen“ zugänglich.
+Die obigen Bedingungen schränken Rechte an dieser Schrift nicht ein.
+
+Gesetzliche Rechte bleiben unberührt.
+
+N30N USB ist ein unabhängiges Projekt. Steam und Steam Frame sind Marken
+von Valve Corporation. Der Gerätename beschreibt die vorgesehene Kompatibilität.
+Es besteht keine offizielle Verbindung zu Valve, Google oder SideQuest.

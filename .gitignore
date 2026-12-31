@@ -1,0 +1,12 @@
+/dist/
+/qa/*.exe
+/qa/*.txt
+/qa/*.log
+/qa/*.png
+/*.zip
+/*.sha256
+*.user
+*.pdb
+.vs/
+Thumbs.db
+[Dd]esktop.ini

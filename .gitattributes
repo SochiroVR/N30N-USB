@@ -1,0 +1,7 @@
+# Identische Eingabebytes für reproduzierbare ZIPs und eingebettete Ressourcen
+* -text
+*.md text eol=lf
+*.cs diff=csharp
+*.png binary
+*.ico binary
+*.ttf binary

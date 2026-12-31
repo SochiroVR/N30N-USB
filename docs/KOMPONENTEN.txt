@@ -1,0 +1,32 @@
+﻿N30N USB 1.0.0   |   Bestandteile des Windows-Pakets
+
+Anwendung und Gestaltung
+• Die Programmteile für Fenster, Dateitransfer und USB-Protokoll wurden für
+  dieses Projekt geschrieben. Die Anwendung implementiert einen begrenzten
+  Teil des öffentlichen ADB-Protokolls und der Dateiübertragung SYNC.
+• N30N Gaming V15 – Logo, Symbol und Hexawand aus den lokalen Markenvorlagen.
+  Das Programmsymbol wird aus der N30N-Bildmarke in Windows-Größen erzeugt.
+  Die Wand liegt als PNG-Ressource vor.
+
+Schrift
+• Oxanium, unverändert eingebettet, SIL Open Font License 1.1.
+  Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium)
+  Lizenztext in OFL.txt und in „Hilfe & Lizenzen“.
+  https://openfontlicense.org/open-font-license-official-text/
+
+Systembestandteile
+• .NET Framework, Windows Forms, Windows-Kryptografiedienste und die
+  Windows-APIs WinUSB, SetupAPI, Kernel32, Dwmapi, Shell32 und Shlwapi kommen vom PC.
+  Das Paket verteilt keine Microsoft-Laufzeit und keinen Treiber.
+• Optional kann auf ausdrückliche Auswahl ein bereits auf demselben PC
+  betriebener ADB-Server genutzt werden. Seine Software gehört nicht zum Paket.
+• Das Paket enthält weder Google SDK/Platform-Tools, adb.exe, AdbWinApi.dll,
+  AdbWinUsbApi.dll, libusb, SideQuest-Code noch Steam-, Spiel- oder Mod-Dateien.
+  Es enthält keine Installationsprogramme oder nachzuladenden Komponenten.
+
+Technische Referenzen
+https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/dev/protocol.md
+https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/dev/sync.md
+https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/dev/services.md
+https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/using-winusb-api-to-communicate-with-a-usb-device
+https://partner.steamgames.com/doc/steamhardware/steamframe/debugging

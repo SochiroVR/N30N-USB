@@ -1,0 +1,138 @@
+﻿N30N USB   |   Version 1.0.0   |   Windows x64 und x86
+Dateien und Ordner zwischen PC und Steam Frame kopieren
+
+1. Für 64-Bit-Windows das Paket x64 wählen, für 32-Bit-Windows x86.
+   ZIP entpacken und „N30N USB.exe“ öffnen. Unter Einstellungen → System →
+   Info steht der Systemtyp.
+2. Auf der Frame in Steam → Einstellungen → System den Entwicklermodus
+   einschalten. Das USB-Datenkabel hinten am Kopfband mit dem PC verbinden.
+   Die Frame wach halten. Nur den eigenen Rechner bestätigen.
+3. Links steht der PC, rechts die Steam Frame. Die Pfade über den Listen
+   zeigen die beiden geöffneten Ordner. Ein Doppelklick öffnet einen
+   Unterordner. „Ebene hoch“ wechselt eine Ebene zurück.
+
+Fenster und Auswahl
+
+An einer Ecke oder Kante ziehen, um die Listen zu verkleinern oder zu
+vergrößern. Doppelklick auf die Titelleiste maximiert das Fenster oder stellt
+es wieder her. Über das Minus oben rechts lässt es sich minimieren.
+Die Titelleiste folgt auf unterstützten Systemen dem Windows-App-Modus.
+Windows zeichnet die Datei- und Ordnerauswahl. Die Farben der Dialoge können
+je nach Windows-Version abweichen. Das Innere der App bleibt im N30N-Design.
+
+Vom PC zur Frame
+
+Rechts den Zielordner öffnen. Die Frame startet in Downloads, falls vorhanden,
+sonst in Home. Links die gewünschten Dateien oder Ordner markieren und in
+die rechte Liste ziehen oder „Auf die Frame kopieren“ anklicken. Auch Dateien
+aus dem Windows-Explorer lassen sich auf die rechte Liste ziehen.
+
+„Dateien wählen“ öffnet den Windows-Dateidialog mit Mehrfachauswahl.
+„Ordner senden“ überträgt einen ganzen PC-Ordner. Beide Dialoge starten nach
+Bestätigung den Kopiervorgang in den rechts geöffneten Ordner.
+
+Von der Frame auf den PC
+
+Über „PC-Ordner“ links den Zielordner auswählen. Rechts die Dateien oder
+Ordner markieren und nach links ziehen oder „Auf den PC kopieren“ anklicken.
+Mit Strg oder Umschalt lassen sich mehrere Einträge markieren.
+
+Alternativ die Auswahl rechts direkt aus der App in ein geöffnetes
+Explorer-Fenster oder auf den Windows-Desktop ziehen und dort loslassen.
+Der Ordner unter dem Mauszeiger ist dann das Ziel. Der linke Pfad spielt
+hierbei keine Rolle. Windows verwaltet mögliche Namenskonflikte. Bei einer
+Rückfrage „Überspringen“ wählen, wenn vorhandene Dateien erhalten bleiben sollen.
+Die App benötigt im temporären Verzeichnis Platz für die jeweils angeforderte
+Datei und prüft sie vor der Übergabe an Windows. Bei sehr langen Pfaden
+stattdessen in die linke Liste ziehen. Die Frame-Originale bleiben erhalten.
+
+Ordner, Löschen und Ersetzen
+
+• Rechtsklick in die PC- oder Frame-Liste öffnet das Menü. Auf einem
+  ausgewählten Eintrag kannst du auch kopieren oder löschen. Klicke mit
+  rechts auf einen Ordner, um ihn zu öffnen. „Neuer Ordner“ erstellt einen
+  Unterordner im oben angezeigten Pfad. Tastenkürzel in der Liste sind
+  Strg+Umschalt+N, Entf und Strg+Z.
+• Löschen verschiebt die bestätigte Auswahl samt Unterordnern in den
+  versteckten Ordner .N30N-Papierkorb im aktuellen Verzeichnis. Das gibt
+  keinen Speicherplatz frei. Zum Wiederherstellen im ursprünglichen Ordner
+  „Zurückholen“ wählen. Zuerst wird die letzte Gruppe zurückgeholt.
+  Das geht auch nach einem Neustart. Ist ein Name schon belegt, zuerst
+  die Namenskollision auflösen. „Zurückholen“ ersetzt keine Dateien.
+• Bei einer gleichnamigen regulären Datei fragt die App für jede betroffene
+  Datei nach. „Überspringen“ lässt die Zieldatei unverändert. „Ersetzen“
+  tauscht sie nach erfolgreicher Prüfung aus. Die alte Version kommt dabei
+  nicht in den Papierkorb. „Abbrechen“ beendet den Vorgang. Schon kopierte
+  Dateien bleiben erhalten. Im externen Explorer entscheidet Windows.
+• Geschützte Dateien und Konflikte zwischen Ordner- und Dateinamen lassen
+  sich nicht mit „Ersetzen“ auflösen. Der N30N-Papierkorb wird bei einem
+  Ordnertransfer ausgelassen. Er ist kein zweites Backup.
+
+Wichtig
+
+• In der App ist das Ziel der oben angezeigte Ordner der Gegenseite. Ein
+  Unterordner muss vor der Übertragung mit Doppelklick geöffnet werden.
+• Beispiel für Alien in Heroic rechts über Home → Games → Heroic →
+  AlienIsolation öffnen. Vor dem Kopieren das Spiel beenden.
+• Vorhandene Ordner werden ergänzt. Der Bericht nennt die Zahl der ersetzten
+  Dateien und listet die übersprungenen Dateien auf.
+  „Aktualisieren“ liest beide Listen neu ein.
+• Die App prüft Dateien mit SHA-256. Abbrechen behält fertig kopierte Dateien.
+  Nach Kabelverlust kann eine temporäre Teilkopie im Ziel zurückbleiben.
+• Die Frame-Liste zeigt sichtbare Ordner und reguläre Dateien im Home-Verzeichnis.
+  Versteckte Dateien, Symlinks und Spezialdateien werden beim Rücktransfer
+  ausgelassen. Kein vollständiges Systembackup. Lokale Ordner können versteckte
+  Dateien enthalten, die beim Senden des ganzen Ordners mitkopiert werden.
+• Bei Namen, die Windows nicht darstellen kann, bricht der Rücktransfer ab.
+  Einen passenden anderen Namen auf der Frame wählen und erneut versuchen.
+
+Beginne mit einem entbehrlichen Testordner. Sichere wichtige Dateien vor
+dem Ersetzen separat. Beim Ersetzen bleibt keine Sicherung der alten Datei.
+
+N30N USB schließen und wieder öffnen
+
+Bei unverändert angeschlossener Frame das Kabel stecken lassen. War die
+Verbindung beim Schließen aktiv, prüft die App beim nächsten Start, ob die
+gleiche USB-Sitzung noch besteht. Nach dem Ausstecken meldet sich die App
+beim nächsten Anschluss regulär an. Die Frame muss dafür wach sein.
+
+Wenn etwas nicht klappt
+
+• Nach einem vorübergehenden WinUSB-Fehler versucht N30N USB innerhalb
+  der laufenden App bis zu drei neue Verbindungen nach 2, 4 und 8 Sekunden.
+  Falls Windows die Frame abmeldet, wartet die App auf die erneute Erkennung.
+  Dann die Frame aufwecken und bei Bedarf das Datenkabel neu verbinden.
+  Unterbrochene Dateiaktionen werden nicht automatisch wiederholt.
+  „Trennen“ pausiert die Suche bis zum Klick auf „Verbinden“.
+• Keine Frame gefunden – Datenkabel statt Ladekabel verwenden. Prüfen, ob der
+  Entwicklermodus aktiv ist und Windows ein ADB-Interface mit WinUSB erkennt.
+  Unterstützt wird die bekannte USB-Kennung der Frame 28DE:2460, MI_02.
+• USB belegt – andere USB-Werkzeuge schließen. „ADB nutzen“ greift nur mit
+  Zustimmung auf den bereits laufenden lokalen Dienst unter 127.0.0.1:5037 zu.
+  Diese Option nur wählen, wenn der Dienst auf dem eigenen PC vertrauenswürdig ist.
+  Die App startet oder installiert keinen ADB-Server.
+• Cloud-Platzhalter und Verknüpfungen vorher als echte lokale Kopien ablegen.
+  Bei zu langen Pfaden Namen kürzen. Im Ordnerdialog sind sichtbare Verzeichnisse
+  unter /home/steamos auswählbar. Kein Zugriff auf Systemordner per Dateibrowser.
+• Fehlgeschlagene Übertragungen bei wacher Frame und mit freiem Speicher erneut
+  versuchen. Sehr große Dateien können beim Prüfen das USB-Zeitlimit erreichen.
+• Die Anwendung ist nicht digital signiert. Windows-Sicherheitseinstellungen unverändert lassen.
+
+Voraussetzungen und Datenschutz
+
+Windows 10 (x86 oder x64) oder Windows 11 (x64), .NET Framework 4.8 oder 4.8.1 und
+WinUSB. Kein Adminmodus, keine SideQuest-Installation, keine Internetverbindung
+und kein SSH erforderlich. Kein Laufwerk im Explorer. Die App ruft weder
+Downloads noch Telemetrie auf. Erst ein Klick auf den Link in der Fußzeile
+öffnet https://n30n-gaming.de/ im Standardbrowser. Der Link enthält keine
+Dateinamen, Geräteinformationen oder Trackingparameter.
+Bei einer Geräteanfrage verwaltet Windows einen
+USB-Anmeldeschlüssel im aktuellen Benutzerkonto (N30N.USB.Frame.1).
+Unter %LOCALAPPDATA%\N30N\USB\connection-v1.txt merkt sich die App einen
+Prüfwert für den Anschluss und die Windows-Sitzung, die letzte Kanalnummer
+und die Paketgröße. Die Datei enthält weder Anmeldeschlüssel noch Dateinamen.
+Nach dem Schließen läuft kein N30N-Hintergrunddienst weiter.
+Die App ändert weder die Firewall noch den Entwicklermodus. Nach Gebrauch
+„Trennen“ wählen und den Entwicklermodus bei Bedarf auf der Frame ausschalten.
+
+Lizenz und Bestandteile stehen in LIZENZ.txt, KOMPONENTEN.txt und OFL.txt.
