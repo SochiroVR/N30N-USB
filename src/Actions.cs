@@ -21,25 +21,29 @@ sealed partial class Window {
     }
     Actions InstallActions(Browser pane,Label placeholder,bool remote){
         var bar=new Actions{
-            create=Looks.Btn(this,"Neuer Ordner",0,0,124,30),
-            remove=Looks.Btn(this,"Löschen …",0,0,104,30),
-            restore=Looks.Btn(this,"Zurückholen",0,0,120,30)
+            create=Looks.Btn(this,W.NewFolder,0,0,124,30),
+            remove=Looks.Btn(this,W.DeletePrompt,0,0,104,30),
+            restore=Looks.Btn(this,W.Restore,0,0,120,30)
         };
         bar.create.Click+=(s,e)=>Manage(remote,0);
         bar.remove.Click+=(s,e)=>Manage(remote,1);
         bar.restore.Click+=(s,e)=>Manage(remote,2);
-        tip.SetToolTip(bar.restore,"Letzte Löschung in diesem Ordner rückgängig machen");
+        tip.SetToolTip(bar.restore,W.UndoHint);
         var menu=bar.menu=new ContextMenuStrip{ShowImageMargin=false,ShowCheckMargin=false,
             BackColor=Looks.Pane,ForeColor=Looks.Light,Renderer=new ToolStripProfessionalRenderer(new MenuColors())};
-        var open=new ToolStripMenuItem("Ordner öffnen",null,(s,e)=>EnterRow(pane));
-        var send=new ToolStripMenuItem(remote?"Auf den PC kopieren":"Auf die Frame kopieren",null,(s,e)=>(remote?toPC:toFrame).PerformClick());
-        var create=new ToolStripMenuItem("Neuer Ordner …",null,(s,e)=>bar.create.PerformClick()){ShortcutKeyDisplayString="Strg+Umschalt+N"};
-        var remove=new ToolStripMenuItem("Löschen …",null,(s,e)=>bar.remove.PerformClick()){ShortcutKeyDisplayString="Entf"};
-        var restore=new ToolStripMenuItem("Letzte Löschung zurückholen …",null,(s,e)=>bar.restore.PerformClick()){ShortcutKeyDisplayString="Strg+Z"};
+        var open=new ToolStripMenuItem(W.OpenFolder,null,(s,e)=>EnterRow(pane));
+        var send=new ToolStripMenuItem(remote?W.CopyPC:W.CopyFrame,null,(s,e)=>(remote?toPC:toFrame).PerformClick());
+        var create=new ToolStripMenuItem(W.NewPrompt,null,(s,e)=>bar.create.PerformClick()){ShortcutKeyDisplayString=W.NewKey};
+        var remove=new ToolStripMenuItem(W.DeletePrompt,null,(s,e)=>bar.remove.PerformClick()){ShortcutKeyDisplayString=W.DeleteKey};
+        var restore=new ToolStripMenuItem(W.UndoPrompt,null,(s,e)=>bar.restore.PerformClick()){ShortcutKeyDisplayString=W.UndoKey};
         menu.Items.AddRange(new ToolStripItem[]{open,send,new ToolStripSeparator(),create,remove,restore,new ToolStripSeparator(),
-            new ToolStripMenuItem("Aktualisieren",null,(s,e)=>refresh.PerformClick())});
+            new ToolStripMenuItem(W.Refresh,null,(s,e)=>refresh.PerformClick())});
         foreach(ToolStripItem item in menu.Items)item.ForeColor=Looks.Light;
         menu.Opening+=(s,e)=>{
+            open.Text=W.OpenFolder;send.Text=remote?W.CopyPC:W.CopyFrame;
+            create.Text=W.NewPrompt;remove.Text=W.DeletePrompt;restore.Text=W.UndoPrompt;
+            create.ShortcutKeyDisplayString=W.NewKey;remove.ShortcutKeyDisplayString=W.DeleteKey;
+            restore.ShortcutKeyDisplayString=W.UndoKey;menu.Items[7].Text=W.Refresh;
             if(busy||origin!=null||(remote&&frame==null)){e.Cancel=true;return;}
             var selection=pane.Selection();
             open.Visible=selection.Length==1&&selection[0].Folder;
@@ -81,12 +85,12 @@ sealed partial class Window {
     }
     string FolderName(string path){
         using(var dialog=new SystemWindow()){
-            Looks.Setup(dialog,"Neuer Ordner",510,178);
+            Looks.Setup(dialog,W.NewFolder,510,178);
             Looks.Label(dialog,path,18,8,474,52,14,Looks.Muted);
-            var input=new TextBox{Font=new Font("Segoe UI",11f),Bounds=new Rectangle(20,66,469,32),MaxLength=255,Text="Neuer Ordner"};
+            var input=new TextBox{Font=new Font("Segoe UI",11f),Bounds=new Rectangle(20,66,469,32),MaxLength=255,Text=W.NewFolder};
             dialog.Controls.Add(input);
-            var cancel=Looks.Btn(dialog,"Abbrechen",170,119,150,38);cancel.DialogResult=DialogResult.Cancel;
-            var ok=Looks.Btn(dialog,"Erstellen",330,119,159,38,true);ok.DialogResult=DialogResult.OK;
+            var cancel=Looks.Btn(dialog,W.Cancel,170,119,150,38);cancel.DialogResult=DialogResult.Cancel;
+            var ok=Looks.Btn(dialog,W.Create,330,119,159,38,true);ok.DialogResult=DialogResult.OK;
             dialog.AcceptButton=ok;dialog.CancelButton=cancel;
             dialog.Shown+=(s,e)=>{input.Focus();input.SelectAll();};
             dialog.ResumeLayout(true);
@@ -103,7 +107,7 @@ sealed partial class Window {
             var yes=Looks.Btn(dialog,action,18,210,155,42);yes.DialogResult=DialogResult.Yes;
             var no=Looks.Btn(dialog,decline,184,210,174,42,true);no.DialogResult=DialogResult.No;
             if(abort){
-                var cancel=Looks.Btn(dialog,"Abbrechen",369,210,149,42);cancel.DialogResult=DialogResult.Cancel;
+                var cancel=Looks.Btn(dialog,W.Cancel,369,210,149,42);cancel.DialogResult=DialogResult.Cancel;
                 dialog.CancelButton=cancel;
             }else dialog.CancelButton=no;
             dialog.AcceptButton=no;dialog.Shown+=(s,e)=>no.Focus();dialog.ResumeLayout(true);
@@ -122,9 +126,9 @@ sealed partial class Window {
 #if QA
         if(TestConfirm!=null)return TestConfirm(path);
 #endif
-        return Question("Datei ersetzen?","Diese Datei ist am Ziel schon vorhanden.\n\n"+path+
-            "\n\nBeim Ersetzen geht die bisherige Version verloren. Überspringen behält sie. Abbrechen beendet den Kopiervorgang.",
-            "Ersetzen","Überspringen",true);
+        return Question(W.ReplaceQuestion,W.Exists+path+
+            W.ReplaceWarning,
+            W.Replace,W.Skip,true);
     }
     async void Manage(bool remote,int mode){
         if(busy||origin!=null||closed||(remote&&frame==null))return;
@@ -143,7 +147,7 @@ sealed partial class Window {
                 name=FolderName(where);
                 if(name==null)return;
                 await Task.Run(()=>Frame.NewFolder(device,folder,name));
-                result="Ordner erstellt   ·   "+name;
+                result=W.Created+name;
             }else{
                 bool restore=mode==2;
                 string group=null;
@@ -151,20 +155,20 @@ sealed partial class Window {
                     var last=await Task.Run(()=>Frame.Latest(device,folder));
                     group=last.Key;selected=last.Value;
                 }
-                string title=restore?"Letzte Löschung zurückholen?":"In den N30N-Papierkorb verschieben?";
-                string message=(remote?"Steam Frame":"Dieser PC")+"   ·   "+where+"\n\n"+
-                    (restore?"Vorhandene Namen bleiben geschützt.":"Ordner werden mit ihrem gesamten Inhalt verschoben. Zurückholen ist hier möglich.")+
-                    "\n\n"+selected.Length+" ausgewählt\n"+string.Join("\n",selected.Select(x=>(x.Folder?"[Ordner]  ":"")+x.Relative));
+                string title=restore?W.RestoreQuestion:W.TrashQuestion;
+                string message=(remote?"Steam Frame":W.PC)+"   ·   "+where+"\n\n"+
+                    (restore?W.Protected:W.MoveWarning)+
+                    "\n\n"+selected.Length+W.Selected+string.Join("\n",selected.Select(x=>(x.Folder?W.FolderTag:"")+x.Relative));
                 bool proceed;
 #if QA
                 if(TestConfirm!=null)proceed=TestConfirm(message);else
 #endif
-                proceed=Question(title,message,restore?"Zurückholen":"Löschen","Abbrechen",false);
+                proceed=Question(title,message,restore?W.Restore:W.Delete,W.Cancel,false);
                 if(!proceed)return;
                 await Task.Run(()=>Frame.Recycle(device,folder,selected,restore,group));
-                result=selected.Length+(restore?" zurückgeholt.":" im N30N-Papierkorb. Über „Zurückholen“ wiederherstellen.");
+                result=selected.Length+(restore?W.Restored:W.Trashed);
             }
-        }catch(FrameUsb.Interrupted ex){Lost(ex);result="Vorgang unterbrochen. Inhalt vor einem neuen Versuch prüfen.";}
+        }catch(FrameUsb.Interrupted ex){Lost(ex);result=W.Review;}
         catch(Exception ex){result=ex.Message;}
         finally{
             try{
@@ -174,7 +178,7 @@ sealed partial class Window {
                     else if(!remote)ReadPC(folder);
                 }
             }catch(FrameUsb.Interrupted ex){Lost(ex);}
-            catch(Exception ex){Disconnect();Set("Bitte erneut verbinden",ex.Message,false);}
+            catch(Exception ex){Disconnect();Set(W.Reconnect,ex.Message,false);}
             busy=false;RefreshState();
         }
     }

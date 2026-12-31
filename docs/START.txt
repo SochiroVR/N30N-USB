@@ -1,4 +1,10 @@
-﻿N30N USB für Steam Frame   |   Version 1.0.1   |   Windows x64 und x86
+﻿N30N USB für Steam Frame   |   Version 1.1.0   |   Windows x64 und x86
+
+Sprache unten rechts auswählen. „Wie Windows“ verwendet die Anzeigesprache, sonst Englisch.
+Select your language at the bottom right. Choose “Match Windows” for automatic selection.
+Choisissez la langue en bas à droite. / Elige el idioma abajo a la derecha.
+Kies rechtsonder je taal. / Выберите язык внизу справа. / 请在右下角选择语言。
+
 Dateien und Ordner zwischen PC und Steam Frame kopieren
 
 1. Für 64-Bit-Windows das Paket x64 wählen, für 32-Bit-Windows x86.

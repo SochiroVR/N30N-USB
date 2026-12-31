@@ -33,13 +33,13 @@ sealed class DeviceKey : IDisposable {
         rsa=new RSACryptoServiceProvider(2048,parms);
     }
     internal byte[] Sign(byte[] token) {
-        if(token.Length!=20)throw new IOException("Unbekannte USB-Anmeldung.");
+        if(token.Length!=20)throw new IOException(W.UnknownAuth);
         return rsa.SignHash(token,"1.3.14.3.2.26");
     }
     internal byte[] PublicKey(){return Encode(rsa.ExportParameters(false));}
     // Serialize the public OS key to the Android wire format. Private material stays in Windows.
     internal static byte[] Encode(RSAParameters p){
-        if(p.Modulus.Length!=256||!p.Exponent.SequenceEqual(new byte[]{1,0,1}))throw new IOException("USB-Schlüsselformat nicht unterstützt.");
+        if(p.Modulus.Length!=256||!p.Exponent.SequenceEqual(new byte[]{1,0,1}))throw new IOException(W.KeyFormat);
         byte[] little=p.Modulus.Reverse().ToArray();
         BigInteger n=new BigInteger(Bytes.Join(little,new byte[]{0}));
         var square=BigInteger.ModPow(2,4096,n).ToByteArray();
@@ -65,9 +65,9 @@ sealed class Direct : ILink {
     Msg Next(){
         var h=wire.Read(24);
         uint op=BitConverter.ToUInt32(h,0),n=BitConverter.ToUInt32(h,12);
-        if(n>262144||BitConverter.ToUInt32(h,20)!=~op)throw new IOException("Ungültige USB-Antwort.");
+        if(n>262144||BitConverter.ToUInt32(h,20)!=~op)throw new IOException(W.BadReply);
         var payload=n==0?new byte[0]:wire.Read((int)n);
-        if(Sum(payload)!=BitConverter.ToUInt32(h,16))throw new IOException("USB-Prüfsumme fehlerhaft.");
+        if(Sum(payload)!=BitConverter.ToUInt32(h,16))throw new IOException(W.BadChecksum);
         return new Msg{op=op,a=BitConverter.ToUInt32(h,4),b=BitConverter.ToUInt32(h,8),body=payload};
     }
     internal Direct(IWire w,Action<string> hint,UsbSession session=null) {
@@ -84,14 +84,14 @@ sealed class Direct : ILink {
                 if(m.op==Connect&&m.a>=0x01000000&&m.b>=4096){size=Math.Min(size,m.b);return;}
                 if(m.op!=Auth||m.a!=1||m.body.Length!=20)break;
                 if(i==0){key=new DeviceKey();Put(Auth,2,0,key.Sign(m.body));}
-                else if(i==1){hint("USB-Verbindung in der Brille bestätigen.");Put(Auth,3,0,key.PublicKey());}
+                else if(i==1){hint(W.Trust);Put(Auth,3,0,key.PublicKey());}
             }
-            throw new IOException("Keine Freigabe. USB-Verbindung auf der Frame prüfen.");
+            throw new IOException(W.NotTrusted);
         }catch{w.Dispose();throw;}finally{if(key!=null)key.Dispose();}
     }
     public Channel Open(string name){
         uint local=++id;byte[] service=Bytes.Text(name+"\0");
-        if(service.Length>size)throw new IOException("Pfad für USB zu lang.");
+        if(service.Length>size)throw new IOException(W.LongUSB);
         Put(OpenId,local,0,service);
         for(int i=0;i<10;i++){
             var m=Next();
@@ -99,7 +99,7 @@ sealed class Direct : ILink {
             if(m.op==Ready&&m.b==local&&m.a!=0)return new DirectChannel(this,local,m.a);
             break;
         }
-        throw new IOException("Die Frame hat den Datenkanal abgelehnt.");
+        throw new IOException(W.Rejected);
     }
     sealed class DirectChannel : Channel{
         readonly Direct d;readonly uint local,remote;bool closed;
@@ -107,12 +107,12 @@ sealed class Direct : ILink {
         internal DirectChannel(Direct link,uint l,uint r){d=link;local=l;remote=r;}
         uint Pump(){
             var m=d.Next();
-            if(m.b!=local||m.a!=remote)throw new IOException("USB-Kanal gewechselt.");
+            if(m.b!=local||m.a!=remote)throw new IOException(W.ChannelChanged);
             if(m.op==Write){
-                if(queue.Count>=16)throw new IOException("USB-Antwort zu groß.");
+                if(queue.Count>=16)throw new IOException(W.LargeReply);
                 queue.Enqueue(m.body);d.Put(Ready,local,remote);
             }else if(m.op==End){closed=true;d.Put(End,local,remote);}
-            else if(m.op!=Ready)throw new IOException("Fehler im USB-Datenstrom.");
+            else if(m.op!=Ready)throw new IOException(W.StreamError);
             return m.op;
         }
         internal override byte[] Read(){
@@ -154,12 +154,12 @@ sealed class Local : ILink {
             try {
                 client.SendTimeout=20000;client.ReceiveTimeout=20000;client.NoDelay=true;
                 client.Connect(IPAddress.Loopback,5037);io=client.GetStream();
-            } catch {client.Close();throw new IOException("Kein lokales ADB aktiv. SideQuest schließen und USB erneut verbinden.");}
+            } catch {client.Close();throw new IOException(W.NoADB);}
         }
         internal override void Send(byte[] b){io.Write(b,0,b.Length);}
         internal override byte[] Read(){var b=new byte[32768];int n=io.Read(b,0,b.Length);if(n==0)return null;Array.Resize(ref b,n);return b;}
         internal string ReadN(int n){
-            if(n<0||n>65535)throw new IOException("ADB-Antwort zu groß.");
+            if(n<0||n>65535)throw new IOException(W.LargeADB);
             byte[] data=new byte[n];int offset=0;
             while(offset<n){int got=io.Read(data,offset,n-offset);if(got==0)throw new EndOfStreamException();offset+=got;}
             return Bytes.Utf.GetString(data);
@@ -167,7 +167,7 @@ sealed class Local : ILink {
         internal void Request(string cmd){
             var b=Bytes.Text(cmd);
             Send(Bytes.Join(Bytes.Text(b.Length.ToString("X4")),b));
-            if(ReadN(4)!="OKAY")throw new IOException("Lokales ADB meldet keine verfügbare Frame.");
+            if(ReadN(4)!="OKAY")throw new IOException(W.NoFrameADB);
         }
         public override void Dispose(){client.Close();}
     }
@@ -179,7 +179,7 @@ sealed class Local : ILink {
             if(item.StartsWith("transport_id:",StringComparison.Ordinal)&&uint.TryParse(item.Substring(13),out n)&&n!=0)
                 return "host:transport-id:"+n;
         }
-        throw new IOException("ADB erkennt keine eindeutige USB-Frame. Kabel und Freigabe prüfen.");
+        throw new IOException(W.Ambiguous);
     }
     internal Local(){
         using(var c=new SocketChannel()){c.Request("host:devices-l");transport=Select(c.ReadN(Convert.ToInt32(c.ReadN(4),16)));}

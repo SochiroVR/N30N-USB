@@ -67,7 +67,7 @@ sealed class ExplorerDrag:OleData,IDisposable {
         if(plan!=null)return;
         var entries=list();
         foreach(var item in entries){
-            if(item.Relative.Length>=260)throw new IOException("Pfad für Explorer zu lang. Bitte in die linke Liste ziehen.");
+            if(item.Relative.Length>=260)throw new IOException(W.LongExplorer);
             foreach(var part in item.Relative.Split('/'))Frame.WindowsName(part);
         }
         plan=entries;
@@ -111,20 +111,20 @@ sealed class ExplorerDrag:OleData,IDisposable {
         result=default(STGMEDIUM);
         int check=QueryGetData(ref f);if(check<0)Marshal.ThrowExceptionForHR(check);
         if(f.cfFormat==preferred||f.cfFormat==marker){result=Block(BitConverter.GetBytes(1));return;}
-        if(Error!=null||Interlocked.Exchange(ref serving,1)!=0)throw new COMException("Übertragung nicht verfügbar.",unchecked((int)0x80004005));
+        if(Error!=null||Interlocked.Exchange(ref serving,1)!=0)throw new COMException(W.Unavailable,unchecked((int)0x80004005));
         try{
             Prepare();
             if(f.cfFormat==descriptor){result=Block(Descriptors());return;}
             Requested=true;result=Stream(f.lindex);
         }catch(COMException ex)when(ex.ErrorCode==unchecked((int)0x80040068)){throw;}
-        catch(OperationCanceledException){Error="Übertragung abgebrochen.";throw new COMException(Error,unchecked((int)0x800704C7));}
+        catch(OperationCanceledException){Error=W.CancelledTransfer;throw new COMException(Error,unchecked((int)0x800704C7));}
         catch(Exception ex){LinkError=ex as FrameUsb.Interrupted;Error=ex.Message;throw new COMException(Error,unchecked((int)0x80004005));}
         finally{Interlocked.Exchange(ref serving,0);}
     }
     public void Dispose(){
         closed=true;
-        try{Clean();}catch(IOException){Error="Temporäre Datei noch in Benutzung: "+staged;}
-        catch(UnauthorizedAccessException){Error="Temporäre Datei konnte nicht entfernt werden: "+staged;}
+        try{Clean();}catch(IOException){Error=W.InUse+staged;}
+        catch(UnauthorizedAccessException){Error=W.TempCleanup+staged;}
     }
     public void GetDataHere(ref FORMATETC f,ref STGMEDIUM m){throw new COMException("GetDataHere",unchecked((int)0x80040069));}
     public int GetCanonicalFormatEtc(ref FORMATETC f,out FORMATETC output){output=f;output.ptd=IntPtr.Zero;return 0x40130;}

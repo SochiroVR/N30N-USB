@@ -1,4 +1,4 @@
-﻿N30N USB für Steam Frame 1.0.1   |   Bestandteile des Windows-Pakets
+﻿N30N USB für Steam Frame 1.1.0   |   Bestandteile des Windows-Pakets
 
 Anwendung und Gestaltung
 • Die Programmteile für Fenster, Dateitransfer und USB-Protokoll wurden für
@@ -9,6 +9,8 @@ Anwendung und Gestaltung
   Die Wand liegt als PNG-Ressource vor.
 
 Schrift
+• Für Russisch und Chinesisch nutzt die App installierte Windows-Schriften.
+  Diese Schriftdateien sind nicht im Paket enthalten.
 • Oxanium, unverändert eingebettet, SIL Open Font License 1.1.
   Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium)
   Lizenztext in OFL.txt und in „Hilfe & Lizenzen“.

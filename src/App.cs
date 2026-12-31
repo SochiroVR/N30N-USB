@@ -6,7 +6,7 @@ static class App {
     static Frame Open(bool useServer,Action<string> hint){
         if(!useServer)return UsbSession.Open(hint);
         string path=FrameUsb.Find();
-        if(path==null)throw new FrameUsb.Interrupted("Windows meldet keine Frame am USB-Anschluss.");
+        if(path==null)throw new FrameUsb.Interrupted(W.MissingUSB);
         return new Frame(new Local());
     }
     [STAThread] static void Main(){

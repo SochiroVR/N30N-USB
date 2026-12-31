@@ -2,7 +2,11 @@
 
 Eine Aufnahme auf den Desktop ziehen oder einen Ordner vom PC auf die Steam Frame kopieren. **N30N USB** zeigt links den PC und rechts die Frame. Über beiden Listen steht der aktuelle Pfad. So siehst du vor dem Kopieren, wo die Dateien landen.
 
-## Download für Windows
+## Sprachauswahl ab 1.1.0
+
+Deutsch, Englisch, Französisch, Spanisch, Niederländisch, Russisch und vereinfachtes Chinesisch sind integriert. Die App startet in der Windows-Anzeigesprache, sonst auf Englisch. Unten rechts kannst du die Sprache sofort wechseln und mit **Wie Windows** zur Automatik zurückkehren. Die manuelle Wahl steht unter `%LOCALAPPDATA%\N30N\USB\language.txt`. Windows-Dialoge folgen den Systemeinstellungen.
+
+## Download für Windows · 1.0.1
 
 | Paket | Prüfsumme |
 | --- | --- |
@@ -46,9 +50,9 @@ Zum Bauen brauchst du Windows x64, das .NET 8 SDK und .NET Framework 4.8 oder ne
 .\qa\TestRestart.ps1
 ```
 
-Die Pakete entstehen im Projektordner, die entpackten Dateien unter `dist\1.0.1`. Mit `.\build.ps1 -Arch x64` baust du nur die Anwendung. Die Tests laufen mit einer simulierten Frame.
+Die Pakete entstehen im Projektordner, die entpackten Dateien unter `dist\1.1.0`. Mit `.\build.ps1 -Arch x64` baust du nur die Anwendung. Die Tests laufen mit einer simulierten Frame.
 
-**Stand 1.0.1** — je 147 Prüfungen für x64 und x86 sowie sechs simulierte App-Neustarts unter Windows x64. USB-Transfer, Drag & Drop, Dateiaktionen und erneutes Öffnen wurden mit Vorversionen an einer echten Frame getestet. Der 32-Bit-Build wurde als 32-Bit-Prozess unter 64-Bit-Windows geprüft. Ein separates 32-Bit-Windows und der optionale lokale ADB-Modus wurden nicht praktisch getestet.
+**Stand 1.1.0** — je 212 Prüfungen für x64 und x86 sowie sechs simulierte App-Neustarts unter Windows x64. USB-Transfer, Drag & Drop, Dateiaktionen und erneutes Öffnen wurden mit Vorversionen an einer echten Frame getestet. Der 32-Bit-Build wurde als 32-Bit-Prozess unter 64-Bit-Windows geprüft. Ein separates 32-Bit-Windows und der optionale lokale ADB-Modus wurden nicht praktisch getestet.
 
 ## Lizenz
 

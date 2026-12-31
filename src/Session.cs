@@ -15,7 +15,7 @@ sealed class UsbSession : IDisposable {
         Directory.CreateDirectory(folder);
         try{state=new FileStream(Path.Combine(folder,"connection-v1.txt"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
         catch(IOException e){
-            if((e.HResult&65535)==32)throw new IOException("N30N USB ist bereits mit der Frame beschäftigt.",e);
+            if((e.HResult&65535)==32)throw new IOException(W.InUseFrame,e);
             throw;
         }
         try {
@@ -49,14 +49,14 @@ sealed class UsbSession : IDisposable {
         string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"N30N","USB");
         for(int attempt=0;;attempt++){
             long arrival;string path=FrameUsb.Find(out arrival);
-            if(path==null)throw new FrameUsb.Interrupted("Windows meldet keine Frame am USB-Anschluss.");
+            if(path==null)throw new FrameUsb.Interrupted(W.MissingUSB);
             var session=new UsbSession(folder,path,arrival);
             FrameUsb usb=null;
             try{
                 usb=new FrameUsb(path);
                 long current;
                 if(FrameUsb.Find(out current)!=path||current!=arrival)
-                    throw new FrameUsb.Interrupted("USB-Verbindung hat sich geändert.");
+                    throw new FrameUsb.Interrupted(W.USBChanged);
 #if USB_TRACE
                 Restart.Trace("USB "+arrival+(session.Resume?" Fortsetzung ab "+session.ChannelId:" Anmeldung"));
 #endif

@@ -185,6 +185,9 @@ static class Test {
         foreach(var pair in saved)pair.Key.Text=pair.Value;
     }
     static void MainCore(string dir){
+        Language.FileName=Path.Combine(dir,"Preferences","language.txt");
+        Check(Language.Resolve("","ja")=="en"&&Language.Resolve("ru","zh")=="ru","unsupported locale and explicit override");
+        Check(Language.Codes.All(code=>Language.Resolve("",code)==code),"automatic Windows language selection");
         string home=Directory.CreateDirectory(Path.Combine(dir,"home")).FullName;
         string folder=Directory.CreateDirectory(Path.Combine(dir,"Bilder ' Sommer")).FullName;
         var sub=Directory.CreateDirectory(Path.Combine(folder,"Grüße & Meer")).FullName;
@@ -352,7 +355,7 @@ static class Test {
         Directory.CreateDirectory(Path.Combine(demo,"Extras"));
         File.WriteAllText(Path.Combine(demo,"mothervr.json"),"Testdatei");
         File.WriteAllText(Path.Combine(demo,"Screenshot.txt"),"Demo");
-        Control.CheckForIllegalCrossThreadCalls=true;Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);Control.CheckForIllegalCrossThreadCalls=true;Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         using(var w=new Window((x,h)=>new Frame(new Direct(new Peer(home),h)),false,localUI)){
             w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-16000,-16000);w.ShowInTaskbar=false;
             Exception failure=null; w.Shown+=async (sender,ev)=>{try {await System.Threading.Tasks.Task.Delay(50);Shot(w,"Offline");
@@ -376,6 +379,31 @@ static class Test {
             CheckLayout(w);
             w.Size=original;Check(w.LeftPane.Size==list,"restore size");w.Connect(false);await Spin(w);
             Check(w.IsConnected,"simulated UI connect");Shot(w,"Ready");
+            var strings=typeof(W).GetProperties(System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+            var priorNames=w.RightPane.Items.Cast<ListViewItem>().Select(row=>row.Text).ToArray();
+            w.LeftPane.Items[0].Selected=true;
+            var selected=w.LeftPane.Items[0].Text;
+            var languages=new HashSet<string>();
+            foreach(string code in Language.Codes){
+                w.SelectLanguage(code);
+                Check(Language.Code==code&&Language.Read()==code&&languages.Add(w.Text),"language and saved preference "+code);
+                Check(strings.Length>=190&&strings.All(prop=>!string.IsNullOrWhiteSpace((string)prop.GetValue(null,null)))&&
+                      Window.HelpText.Contains("LIZENZ.txt")&&Window.HelpText.Contains("SHA-256")&&Window.HelpText.Contains(Frame.Bin),"translations and help "+code);
+                Check(w.IsConnected&&w.LeftPane.SelectedItems.Count==1&&w.LeftPane.SelectedItems[0].Text==selected&&
+                    priorNames.SequenceEqual(w.RightPane.Items.Cast<ListViewItem>().Select(row=>row.Text)),"preserve USB, selection and file names "+code);
+                Check(w.Controls.OfType<Button>().Any(b=>b.Text==W.PickFiles)&&site.Text.Substring(site.LinkArea.Start,site.LinkArea.Length)=="n30n-gaming.de","translated picker and site link "+code);
+                CheckLayout(w);
+                w.Size=w.MinimumSize;CheckLayout(w);
+                Shot(w,"Sprache-"+code);w.Size=original;
+            }
+            w.LeftPane.SelectedItems.Clear();w.SelectLanguage("");
+            Check(Language.Read()==""&&Language.Code==Language.Resolve("",System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),"restore automatic selection");
+            w.SelectLanguage("de");
+            foreach(string code in new[]{"zh","zh","ru","es","fr","de"}){
+                w.SelectLanguage(code);
+                w.Refresh();
+                Check(Language.Code==code&&w.IsConnected,"repeated menu selection "+code);
+            }
             var arg=new DragEventArgs(new DataObject(DataFormats.FileDrop,new[]{file}),1,100,100,DragDropEffects.Copy,DragDropEffects.None);
             w.DropForTest(arg);Check(!site.Visible,"transfer status takes priority");await Spin(w);
             Check(site.Visible,"site hint returns after transfer");Shot(w,"Result");

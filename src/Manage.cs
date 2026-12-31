@@ -10,19 +10,19 @@ sealed partial class Frame {
     internal static void CheckLeaf(string name,bool windows){
         Validate(name);
         if(name.Contains("/")||IsBin(name)||name.StartsWith(".n30n-",StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Bitte einen einzelnen Namen ohne Pfad angeben.");
+            throw new IOException(W.NameOnly);
         if(windows)WindowsName(name);
     }
     internal static void NewFolder(Frame device,string parent,string name){
         CheckLeaf(name,true);
         if(name.StartsWith(".",StringComparison.Ordinal)||string.IsNullOrWhiteSpace(name))
-            throw new IOException("Bitte einen sichtbaren Ordnernamen wählen.");
+            throw new IOException(W.VisibleName);
         if(device==null){
             string path=Path.Combine(SafeLocal(parent),name);
-            if(Directory.Exists(path)||File.Exists(path))throw new IOException("Dieser Name ist bereits belegt.");
+            if(Directory.Exists(path)||File.Exists(path))throw new IOException(W.NameTaken);
             Directory.CreateDirectory(path);SafeLocal(path);
         }else if(device.Run(Enter(parent,false)+"mkdir -- "+Q("./"+name)+" 2>/dev/null && printf CREATED")!="CREATED")
-            throw new IOException("Ordner nicht angelegt. Name belegt oder keine Schreibrechte.");
+            throw new IOException(W.CreateFailed);
     }
     static string NewBatch(){
         return DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff",System.Globalization.CultureInfo.InvariantCulture)+"-"+Guid.NewGuid().ToString("N");
@@ -38,26 +38,26 @@ sealed partial class Frame {
         var attrs=File.GetAttributes(src);
         if((attrs&(FileAttributes.ReparsePoint|FileAttributes.System))!=0||
            item.Folder!=((attrs&FileAttributes.Directory)!=0))
-            throw new IOException("Der Eintrag hat sich geändert. Bitte aktualisieren.");
-        if(File.Exists(dest)||Directory.Exists(dest))throw new IOException("Ziel bereits belegt: "+item.Relative);
+            throw new IOException(W.Changed);
+        if(File.Exists(dest)||Directory.Exists(dest))throw new IOException(W.Taken+item.Relative);
         if(item.Folder)Directory.Move(src,dest);else File.Move(src,dest);
     }
     void RemoteMove(string parent,string batch,Item item,bool restore){
         CheckLeaf(item.Relative,false);
-        if(!IsBatch(batch)||item.Relative.StartsWith("."))throw new IOException("Ungültiger Eintrag.");
+        if(!IsBatch(batch)||item.Relative.StartsWith("."))throw new IOException(W.InvalidItem);
         string name=Q("./"+item.Relative),archived=Q("./"+Bin+"/"+batch+"/"+item.Relative);
         string src=restore?archived:name,dest=restore?name:archived;
         string gate=Enter(parent,false)+"test ! -L "+Bin+" && test -d "+Bin+" && test ! -L "+Bin+"/"+batch+
             " && test -d "+Bin+"/"+batch+" && test ! -L "+src+" && test "+(item.Folder?"-d ":"-f ")+src+
             " && test ! -e "+dest+" && test ! -L "+dest+" && ";
         if(Run(gate+"mv -nT -- "+src+" "+dest+" 2>/dev/null && test ! -e "+src+" && test -e "+dest+" && printf MOVED")!="MOVED")
-            throw new IOException("Eintrag geändert, Ziel belegt oder nicht beschreibbar: "+item.Relative);
+            throw new IOException(W.MoveFailed+item.Relative);
     }
     internal static void Recycle(Frame device,string parent,Item[] selection,bool restore,string batch=null){
-        if(selection.Length==0)throw new IOException("Bitte zuerst etwas auswählen.");
+        if(selection.Length==0)throw new IOException(W.SelectFirst);
         foreach(var entry in selection)CheckLeaf(entry.Relative,device==null);
         if(!restore)batch=NewBatch();
-        if(batch==null||!IsBatch(batch))throw new IOException("Ungültige Ablage.");
+        if(batch==null||!IsBatch(batch))throw new IOException(W.InvalidBin);
         if(device==null){
             string bin=Path.Combine(SafeLocal(parent),Bin);
             if(!restore&&!Directory.Exists(bin)){
@@ -71,7 +71,7 @@ sealed partial class Frame {
             if(restore&&!Directory.EnumerateFileSystemEntries(group).Any())Directory.Delete(group,false);
         }else{
             if(!restore&&device.Run(Enter(Join(parent,Bin),true)+"mkdir "+batch+" && printf OK")!="OK")
-                throw new IOException("Papierkorb kann nicht angelegt werden.");
+                throw new IOException(W.BinFailed);
             foreach(var entry in selection)device.RemoteMove(parent,batch,entry,restore);
             if(restore)device.Run(Enter(Join(parent,Bin),false)+"rmdir "+batch+" 2>/dev/null || true");
         }
@@ -94,7 +94,7 @@ sealed partial class Frame {
                 }
             }
         }
-        throw new IOException("In diesem Ordner ist der N30N-Papierkorb leer.");
+        throw new IOException(W.EmptyBin);
     }
 }
 }

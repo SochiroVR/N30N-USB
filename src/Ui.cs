@@ -18,21 +18,21 @@ using Timer=System.Windows.Forms.Timer;
 [assembly: AssemblyTitle("N30N USB für Steam Frame")]
 [assembly: AssemblyProduct("N30N USB für Steam Frame")]
 [assembly: AssemblyDescription("Lokaler Dateitransfer zur Steam Frame")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 namespace N30N {
 static class Looks {
     internal static readonly Color Bg=Color.FromArgb(8,13,30),Pane=Color.FromArgb(15,18,47),
         Border=Color.FromArgb(78,87,148),Light=Color.FromArgb(236,240,255),Muted=Color.FromArgb(193,204,238),
         Mint=Color.FromArgb(171,180,255),Amber=Color.FromArgb(255,195,102);
-    internal static Font Font(int n,bool bold=false){return new Font(V15.Family,n*1.08f,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
+    internal static Font Font(int n,bool bold=false){return new Font(Language.Family,n*1.08f,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
     internal static Label Label(Control c,string text,int x,int y,int w,int h,int size,Color color,bool bold=false){
-        var l=new Label{UseCompatibleTextRendering=true,BackColor=Color.Transparent,Text=text,Bounds=new Rectangle(x,y,w,h),ForeColor=color,Font=Font(size,bold),AutoEllipsis=true,UseMnemonic=false,TextAlign=ContentAlignment.MiddleLeft};
+        var l=new Label{Tag=Tuple.Create(size,bold),UseCompatibleTextRendering=true,BackColor=Color.Transparent,Text=text,Bounds=new Rectangle(x,y,w,h),ForeColor=color,Font=Font(size,bold),AutoEllipsis=true,UseMnemonic=false,TextAlign=ContentAlignment.MiddleLeft};
         c.Controls.Add(l);return l;
     }
     internal static Button Btn(Control c,string t,int x,int y,int w,int h,bool primary=false){
-        var b=new ActionButton{Primary=primary,UseMnemonic=false,Bounds=new Rectangle(x,y,w,h),Text=t,FlatStyle=FlatStyle.Flat,Font=Font(14,true),
+        var b=new ActionButton{Primary=primary,UseMnemonic=false,Bounds=new Rectangle(x,y,w,h),Text=t,FlatStyle=FlatStyle.Flat,Font=Font(14,true),Tag=Tuple.Create(14,true),
             ForeColor=primary?Bg:Light,BackColor=Bg,Cursor=Cursors.Hand};
         b.FlatAppearance.BorderSize=0;
         b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(137,255,220):Border;
@@ -51,7 +51,7 @@ sealed class Browser : ListView {
         DoubleBuffered=true;View=View.Details;HeaderStyle=ColumnHeaderStyle.None;FullRowSelect=true;HideSelection=false;
         MultiSelect=true;ShowItemToolTips=true;AllowDrop=true;BorderStyle=BorderStyle.None;
         BackColor=Looks.Pane;ForeColor=Looks.Light;Font=new Font("Segoe UI",11f);OwnerDraw=true;
-        Columns.Add("Name",340);Columns.Add("Größe",90,HorizontalAlignment.Right);
+        Columns.Add(W.Name,340);Columns.Add(W.Size,90,HorizontalAlignment.Right);
         SizeChanged+=(s,e)=>Fit();HandleCreated+=(s,e)=>Fit();
         DrawColumnHeader+=(s,e)=>e.DrawDefault=true;
         DrawSubItem+=(s,e)=>{
@@ -92,7 +92,7 @@ sealed class Browser : ListView {
             Items.Clear();
             foreach(var entry in items){
                 var row=new ListViewItem(entry.Relative){Tag=entry,ToolTipText=entry.Relative};
-                row.SubItems.Add(entry.Folder?"Ordner":Window.SizeText(entry.Size));Items.Add(row);
+                row.SubItems.Add(entry.Folder?W.Folder:Window.SizeText(entry.Size));Items.Add(row);
             }
             Fit();
         }finally{EndUpdate();}
@@ -110,7 +110,7 @@ sealed partial class Window:SystemWindow {
         try{
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SiteUrl){UseShellExecute=true});
         }catch(Exception ex)when(ex is System.ComponentModel.Win32Exception||ex is InvalidOperationException||ex is System.Security.SecurityException){
-            info.Text="Bitte n30n-gaming.de im Browser öffnen.";
+            info.Text=W.OpenBrowser;
         }
 #endif
     }
@@ -121,9 +121,10 @@ sealed partial class Window:SystemWindow {
         float y=h-66+14*small,height=52-8*small,top=height*.54f;
         bool show=!busy&&info.Text.Length<=78&&info.Text.IndexOf('\n')<0;
         site.Visible=show;
-        Place(info,30,y,w-188,show?top:height);
-        Place(site,30,y+top,w-188,height-top);
-        Place(version,w-156,y,124,height);
+        Place(info,30,y,w-283,show?top:height);
+        Place(site,30,y+top,w-283,height-top);
+        Place(version,w-246,y,76,height);
+        Place(language,w-158,y+(height-32)/2,126,32);
     }
     Button help;
     bool arranged;
@@ -219,62 +220,63 @@ sealed partial class Window:SystemWindow {
     const string marker="N30N.USB.InternalSelection";
     internal Window(Func<bool,Action<string>,Frame> factory,bool auto,string startPC=null){
         this.factory=factory;automatic=auto;
-        Looks.Setup(this,"N30N USB für Steam Frame   ·   Dateitransfer",960,612);StartPosition=FormStartPosition.CenterScreen;
+        Looks.Setup(this,W.Title,960,612);StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.Sizable;MaximizeBox=MinimizeBox=true;SizeGripStyle=SizeGripStyle.Auto;
         DoubleBuffered=true;ResizeRedraw=true;
         string profile=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         pcDir=startPC??Path.Combine(profile,"Downloads");
         if(!Directory.Exists(pcDir))pcDir=profile;
-        state=Looks.Label(this,"●   Warte auf die Frame",470,12,298,28,16,Looks.Amber,true);
-        detail=Looks.Label(this,"Entwicklermodus einschalten und USB-Datenkabel anschließen.",470,39,455,39,13,Looks.Muted);
-        connect=Looks.Btn(this,"Verbinden",781,10,151,33,true);
-        local=Looks.Btn(this,"ADB nutzen",781,10,151,33,true);local.Visible=false;
-        leftTitle=Looks.Label(this,"Dieser PC",30,97,163,36,21,Looks.Light,true);
+        state=Looks.Label(this,"●   "+W.Waiting,470,12,298,28,16,Looks.Amber,true);
+        detail=Looks.Label(this,W.Enable,470,39,455,39,13,Looks.Muted);
+        connect=Looks.Btn(this,W.Connect,781,10,151,33,true);
+        local=Looks.Btn(this,W.UseADB,781,10,151,33,true);local.Visible=false;
+        leftTitle=Looks.Label(this,W.PC,30,97,163,36,21,Looks.Light,true);
         rightTitle=Looks.Label(this,"Steam Frame",500,97,194,36,21,Looks.Light,true);
-        upPC=Looks.Btn(this,"Ebene hoch",184,98,113,35);
-        other=Looks.Btn(this,"PC-Ordner …",307,98,151,35);
-        upFrame=Looks.Btn(this,"Ebene hoch",688,98,114,35);
-        home=Looks.Btn(this,"Home",811,98,117,35);
+        upPC=Looks.Btn(this,W.Up,184,98,113,35);
+        other=Looks.Btn(this,W.PCFolder,307,98,151,35);
+        upFrame=Looks.Btn(this,W.Up,688,98,114,35);
+        home=Looks.Btn(this,W.Home,811,98,117,35);
         pcPath=Looks.Label(this,"",30,137,428,49,14,Looks.Mint,true);
         dest=Looks.Label(this,"",500,137,429,49,14,Looks.Mint,true);
-        pc=new Browser{Bounds=new Rectangle(30,190,428,223),AccessibleName="Dateien auf dem PC"};
-        headset=new Browser{Bounds=new Rectangle(500,190,428,223),AccessibleName="Dateien auf der Frame"};
+        pc=new Browser{Bounds=new Rectangle(30,190,428,223),AccessibleName=W.FilesPC};
+        headset=new Browser{Bounds=new Rectangle(500,190,428,223),AccessibleName=W.FilesFrame};
         empty=Looks.Label(this,"",505,243,418,101,15,Looks.Muted);
-        blank=Looks.Label(this,"Ordner ist leer",35,243,418,101,15,Looks.Muted);
+        blank=Looks.Label(this,W.Empty,35,243,418,101,15,Looks.Muted);
         foreach(var label in new[]{empty,blank}){label.TextAlign=ContentAlignment.MiddleCenter;label.BackColor=Looks.Pane;label.AllowDrop=true;}
         Controls.Add(pc);Controls.Add(headset);
-        toFrame=Looks.Btn(this,"Auf die Frame kopieren  →",30,423,428,43,true);
-        toPC=Looks.Btn(this,"←  Auf den PC kopieren",500,423,428,43,true);
-        choose=Looks.Btn(this,"Dateien wählen …",30,482,200,40);
-        folders=Looks.Btn(this,"Ordner senden …",241,482,217,40);
-        stop=Looks.Btn(this,"Abbrechen",30,482,201,40);stop.Visible=false;
-        refresh=Looks.Btn(this,"Aktualisieren",500,482,154,40);
-        details=Looks.Btn(this,"Bericht",665,482,93,40);
-        help=Looks.Btn(this,"Hilfe & Lizenzen",769,482,159,40);
+        toFrame=Looks.Btn(this,W.CopyFrame+"  →",30,423,428,43,true);
+        toPC=Looks.Btn(this,"←  "+W.CopyPC,500,423,428,43,true);
+        choose=Looks.Btn(this,W.PickFiles,30,482,200,40);
+        folders=Looks.Btn(this,W.SendFolder,241,482,217,40);
+        stop=Looks.Btn(this,W.Cancel,30,482,201,40);stop.Visible=false;
+        refresh=Looks.Btn(this,W.Refresh,500,482,154,40);
+        details=Looks.Btn(this,W.Report,665,482,93,40);
+        help=Looks.Btn(this,W.Help,769,482,159,40);
         progress=new Panel{Bounds=new Rectangle(30,536,898,4),BackColor=Looks.Border};Controls.Add(progress);
         amount=Looks.Label(progress,"",0,0,0,4,10,Looks.Mint);amount.BackColor=Looks.Mint;
-        info=Looks.Label(this,"Zum Kopieren in die andere Liste oder in den Explorer ziehen.",30,546,775,52,15,Looks.Light);
-        version=Looks.Label(this,"v1.0.1",805,546,124,52,13,Looks.Muted,true);version.TextAlign=ContentAlignment.MiddleRight;
+        info=Looks.Label(this,W.Tip,30,546,775,52,15,Looks.Light);
+        InstallLanguageMenu();
+        version=Looks.Label(this,"v1.1.0",805,546,124,52,13,Looks.Muted,true);version.TextAlign=ContentAlignment.MiddleRight;
         const string domain="n30n-gaming.de";
-        const string lead="VR-Preise vergleichen und unsere Guides entdecken auf ";
+        string lead=W.Lead;
         site=new LinkLabel{
             AutoSize=false,UseCompatibleTextRendering=true,UseMnemonic=false,
             Text=lead+domain,LinkArea=new LinkArea(lead.Length,domain.Length),
             LinkColor=Looks.Mint,ActiveLinkColor=Looks.Light,VisitedLinkColor=Looks.Mint,
             LinkBehavior=LinkBehavior.HoverUnderline,BackColor=Color.Transparent,
             TextAlign=ContentAlignment.MiddleLeft,Font=Looks.Font(13),ForeColor=Color.FromArgb(159,170,201),
-            AccessibleName="N30N Gaming im Standardbrowser öffnen",TabStop=true
+            AccessibleName=W.SiteName,TabStop=true
         };
         Controls.Add(site);
         site.LinkClicked+=(s,e)=>OpenSite();
-        tip.SetToolTip(site,"Im Browser öffnen   ·   "+SiteUrl);
+        tip.SetToolTip(site,W.Open+SiteUrl);
         info.TextChanged+=(s,e)=>{LayoutFooter();tip.SetToolTip(info,info.Text);};
-        connect.Click+=(s,e)=>{if(frame!=null){Disconnect();previous=null;attempts=0;retryAt=null;waiting=false;scan.Stop();Set("Getrennt","Zum erneuten Verbinden auf „Verbinden“ klicken.",false);RefreshState();}else{attempts=0;retryAt=null;Connect(false);}};
+        connect.Click+=(s,e)=>{if(frame!=null){Disconnect();previous=null;attempts=0;retryAt=null;waiting=false;scan.Stop();Set(W.Disconnected,W.ReconnectHint,false);RefreshState();}else{attempts=0;retryAt=null;Connect(false);}};
         local.Click+=(s,e)=>{
-            if(MessageBox.Show(this,"USB ist belegt. Den laufenden lokalen ADB-Dienst verwenden? Nur bei einem vertrauten Programm wie SideQuest zustimmen.","Lokales ADB verwenden",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Connect(true);
+            if(MessageBox.Show(this,W.ADBQuestion,W.LocalADB,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Connect(true);
         };
-        details.Click+=(s,e)=>ShowText("Übertragungsbericht",report);
-        help.Click+=(s,e)=>{using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("OFL.txt")))ShowText("Hilfe & Lizenzen",HelpText+"\n\nOxanium\n"+r.ReadToEnd());};
+        details.Click+=(s,e)=>ShowText(W.TransferReport,report);
+        help.Click+=(s,e)=>{using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("OFL.txt")))ShowText(W.Help,HelpText+"\n\nOxanium\n"+r.ReadToEnd());};
         leftOps=InstallActions(pc,blank,false);
         rightOps=InstallActions(headset,empty,true);
         pc.ItemActivate+=(s,e)=>EnterRow(pc);headset.ItemActivate+=(s,e)=>EnterRow(headset);
@@ -308,10 +310,10 @@ sealed partial class Window:SystemWindow {
         folders.Click+=(s,e)=>PickFolder(true);
         toFrame.Click+=(s,e)=>Start(pc.Selection().Select(t=>t.Source).ToArray());
         toPC.Click+=(s,e)=>Start(null,headset.Selection());
-        stop.Click+=(s,e)=>{if(cts!=null){cts.Cancel();stop.Enabled=false;info.Text="Abbruch läuft …";}};
+        stop.Click+=(s,e)=>{if(cts!=null){cts.Cancel();stop.Enabled=false;info.Text=W.Stopping;}};
         scan.Tick+=(s,e)=>CheckDevice();
         Shown+=(s,e)=>{ReadPC(pcDir);if(auto){scan.Start();CheckDevice();}};
-        FormClosing+=(s,e)=>{if(busy||origin!=null){e.Cancel=true;if(cts!=null)cts.Cancel();info.Text="Bitte warten, bis der laufende Vorgang beendet ist.";return;}closed=true;scan.Stop();Disconnect();};
+        FormClosing+=(s,e)=>{if(busy||origin!=null){e.Cancel=true;if(cts!=null)cts.Cancel();info.Text=W.Wait;return;}closed=true;scan.Stop();Disconnect();};
         FormClosed+=(s,e)=>{scan.Dispose();tip.Dispose();};
         RefreshState();ResumeLayout(true);
     }
@@ -322,7 +324,7 @@ sealed partial class Window:SystemWindow {
         // this window. A synchronous Invoke would make both sides wait forever.
         // ExplorerDrag serializes requests, and origin blocks the USB scanner.
         if(InvokeRequired)return work(CancellationToken.None);
-        if(busy||closed||frame==null)throw new IOException("Keine aktive Verbindung.");
+        if(busy||closed||frame==null)throw new IOException(W.Offline);
         busy=true;cts=new CancellationTokenSource();var token=cts.Token;
         string prior=info.Text;
         try{
@@ -340,7 +342,7 @@ sealed partial class Window:SystemWindow {
     ExplorerDrag CreateExport(Item[] selection){
         Frame device=frame;
         return new ExplorerDrag(marker,
-            ()=>ExportWork(token=>device.DownloadPlan(selection,token).ToArray(),"Explorer   ·   Ordner werden eingelesen …"),
+            ()=>ExportWork(token=>device.DownloadPlan(selection,token).ToArray(),W.Scanning),
             (it,tmp,created)=>ExportWork(token=>{
                 var watch=System.Diagnostics.Stopwatch.StartNew();
                 device.Pull(it,tmp,(entry,count,verify)=>{
@@ -349,11 +351,11 @@ sealed partial class Window:SystemWindow {
                     BeginInvoke((Action)(()=>{
                         if(cts==null||cts.Token!=token)return;
                         amount.Width=(int)(progress.Width*(count/(double)Math.Max(1,entry.Size)));
-                        info.Text=(verify?"Prüfe  ":"Explorer   ·   "+SizeText(count)+" von "+SizeText(entry.Size)+"   ·   ")+entry.Relative;
+                        info.Text=(verify?W.Checking:W.Explorer+SizeText(count)+W.Of+SizeText(entry.Size)+"   ·   ")+entry.Relative;
                     }));
                 },token,created);
                 return true;
-            },"Explorer   ·   "+it.Relative));
+            },W.Explorer+it.Relative));
     }
     void DragFromFrame(Func<ExplorerDrag,DragDropEffects> send){
         var data=CreateExport(dragged);
@@ -361,15 +363,15 @@ sealed partial class Window:SystemWindow {
         using(data)result=send(data);
         if(busy)return; // The internal drop has its own progress and report.
         if(data.Error!=null){
-            info.Text="Explorer   ·   "+data.Error;
+            info.Text=W.Explorer+data.Error;
             report=info.Text;
             if(data.LinkError!=null)Lost(data.LinkError);
-            else if(data.Requested){Disconnect();Set("Bitte erneut verbinden","Übertragung zum Explorer wurde unterbrochen.",false);}
+            else if(data.Requested){Disconnect();Set(W.Reconnect,W.ExplorerError,false);}
             amount.Width=0;RefreshState();
         }else if(result==DragDropEffects.Copy&&data.Prepared){
             amount.Width=progress.Width;ReadPC(pcDir);
-            info.Text="An den Explorer übergeben. Windows verwaltet den Zielordner.";
-        }else if(data.Requested){amount.Width=0;info.Text="Explorer-Übertragung beendet. Ziel bitte überprüfen.";}
+            info.Text=W.HandedOff;
+        }else if(data.Requested){amount.Width=0;info.Text=W.CheckDestination;}
     }
     void EnabledActions(){
         UpdateActions();
@@ -402,13 +404,13 @@ sealed partial class Window:SystemWindow {
             .Select(f=>new Item{Relative=f.Name,Source=f.FullName,Size=f is FileInfo?((FileInfo)f).Length:0,Folder=f is DirectoryInfo})
             .OrderByDescending(f=>f.Folder).ThenBy(f=>f.Relative,StringComparer.CurrentCultureIgnoreCase).ToArray();
             pc.Fill(contents);pcDir=real;
-        }catch(Exception e){info.Text="PC-Ordner nicht verfügbar. "+e.Message;}
+        }catch(Exception e){info.Text=W.PCUnavailable+e.Message;}
         RefreshState();
     }
     async void Navigate(string folder){
         if(busy||frame==null)return;busy=true;RefreshState();
-        try{var rows=await Task.Run(()=>frame.Browse(folder));target=folder;headset.Fill(rows);info.Text="Rechts geöffnet: "+RemotePath();}
-        catch(FrameUsb.Interrupted ex){Lost(ex);info.Text="Ordnerwechsel unterbrochen.";}
+        try{var rows=await Task.Run(()=>frame.Browse(folder));target=folder;headset.Fill(rows);info.Text=W.OpenRight+RemotePath();}
+        catch(FrameUsb.Interrupted ex){Lost(ex);info.Text=W.NavigationError;}
         catch(Exception ex){info.Text=ex.Message;}
         finally{busy=false;RefreshState();}
     }
@@ -419,42 +421,26 @@ sealed partial class Window:SystemWindow {
             Looks.Setup(dialog,title,640,460);
             var view=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,BackColor=Looks.Pane,ForeColor=Looks.Light,
                 Font=Looks.Font(16),BorderStyle=BorderStyle.None,Bounds=new Rectangle(20,20,600,355),Text=text.Replace("\r","").Replace("\n","\r\n")};
-            dialog.Controls.Add(view);var close=Looks.Btn(dialog,"Schließen",463,393,157,44,true);close.DialogResult=DialogResult.OK;
+            dialog.Controls.Add(view);var close=Looks.Btn(dialog,W.Close,463,393,157,44,true);close.DialogResult=DialogResult.OK;
             dialog.CancelButton=close;dialog.ResumeLayout(true);dialog.ShowDialog(this);
         }
     }
-    internal const string HelpText=@"N30N USB für Steam Frame  •  1.0.1  •  Windows
-
-1. Auf der Frame unter Steam → Einstellungen → System den Entwicklermodus einschalten. USB-Datenkabel hinten am Kopfband mit dem PC verbinden. Frame wach halten.
-2. Wenn die Brille fragt, den eigenen PC bestätigen. Bei „USB belegt“ SideQuest schließen oder das bereits laufende lokale ADB bewusst auswählen.
-3. Links siehst du den PC, rechts die Frame. Die Pfade über den Listen zeigen den geöffneten Ordner. Doppelklick öffnet einen Unterordner. „Ebene hoch“ wechselt zum übergeordneten Ordner.
-4. Eine oder mehrere Dateien oder Ordner markieren und auf die andere Seite ziehen. Alternativ die jeweilige Kopierschaltfläche verwenden. Innerhalb der App ist der oben angezeigte Ordner der Gegenseite das Ziel. Mit Strg oder Umschalt kannst du mehrere Einträge markieren.
-5. „Dateien wählen“ und „Ordner senden“ öffnen die Windows-Auswahl und kopieren direkt zur Frame. „PC-Ordner“ legt das Ziel für den Rückweg fest. Du kannst Dateien und Ordner zwischen Explorer und rechter Liste in beide Richtungen ziehen. Auch der Desktop ist ein Ziel. Beim Ablegen außerhalb der App entscheidet Windows über gleichnamige Dateien. Die App prüft die Kopie im temporären PC-Ordner vor der Übergabe an Windows. Auf der Frame werden versteckte Dateien und symbolische Links ausgelassen.
-
-6. Rechtsklick in eine Liste öffnet das Menü. Mit „Neuer Ordner“ legst du hier einen Ordner an. „Löschen“ verschiebt die Auswahl nach Rückfrage in den versteckten .N30N-Papierkorb des aktuellen Ordners. „Zurückholen“ stellt die letzte Löschung dort wieder her. Auch nach einem Neustart. Der Papierkorb belegt weiter Speicherplatz.
-
-7. Bei gleichen Dateinamen kannst du „Ersetzen“, „Überspringen“ oder „Abbrechen“ wählen. „Ersetzen“ tauscht die alte Datei nach erfolgreicher Prüfung aus. Die alte Version kommt dabei nicht in den Papierkorb. Beim Ziehen in den Explorer entscheidet Windows.
-
-Innerhalb der App werden Kopien mit SHA-256 geprüft. Vorhandene Ordner werden ergänzt. Ein Abbruch lässt fertige Kopien bestehen. Nach Kabelverlust kann im Ziel ein versteckter Ordner .n30n-… zurückbleiben. Bei einem Fehler bitte neu verbinden.
-
-Der Transfer läuft lokal ohne SSH, Internet oder Telemetrie. Nur bei Klick auf n30n-gaming.de öffnet sich die Website im Standardbrowser. Bei einer USB-Schlüsselanfrage erzeugt Windows einen Schlüssel im eigenen Benutzerprofil. Vertraue nur deinem eigenen PC. Entwicklermodus bei Nichtgebrauch ausschalten.
-
-Kostenlose Nutzung. Details in LIZENZ.txt und KOMPONENTEN.txt neben der EXE. Eigenständiges Projekt von N30N. Keine Verbindung zu Valve oder Google.";
+    internal static string HelpText => "N30N USB  •  Steam Frame  •  1.1.0  •  Windows\n\n"+W.Guide;
     void PickFolder(bool send){
         if(busy||(send&&frame==null))return;
         try{
             var active=frame;
-            var path=WindowsShell.Folder(Handle,pcDir,send?"PC-Ordner senden an "+RemotePath():"PC-Ordner öffnen",send?"Ordner senden":"Ordner auswählen");
+            var path=WindowsShell.Folder(Handle,pcDir,send?W.SendTo+RemotePath():W.OpenPC,send?W.Send:W.SelectFolder);
             if(path==null)return;
             if(!send)ReadPC(path);
             else if(frame!=null&&frame==active)Start(new[]{path});
-            else info.Text="Verbindung geändert. Bitte das Ziel prüfen und neu auswählen.";
-        }catch(Exception ex){info.Text="Ordnerauswahl fehlgeschlagen. "+ex.Message;}
+            else info.Text=W.ReviewTarget;
+        }catch(Exception ex){info.Text=W.PickerFailed+ex.Message;}
     }
     void SelectFiles(){
         if(busy||frame==null)return;
         var active=frame;
-        using(var f=new OpenFileDialog{AutoUpgradeEnabled=true,RestoreDirectory=true,InitialDirectory=pcDir,Multiselect=true,Title="Dateien senden an "+RemotePath(),CheckFileExists=true})
+        using(var f=new OpenFileDialog{AutoUpgradeEnabled=true,RestoreDirectory=true,InitialDirectory=pcDir,Multiselect=true,Title=W.SendFilesTo+RemotePath(),CheckFileExists=true})
             if(f.ShowDialog(this)==DialogResult.OK&&frame==active)Start(f.FileNames);
     }
     void Set(string first,string sub,bool ok){
@@ -462,30 +448,31 @@ Kostenlose Nutzung. Details in LIZENZ.txt und KOMPONENTEN.txt neben der EXE. Eig
     }
     void RefreshState() {
         LayoutFooter();
+        language.Enabled=!busy;
         bool ready=!busy&&frame!=null;
         choose.Enabled=folders.Enabled=ready;
         other.Enabled=refresh.Enabled=!busy;
         upPC.Enabled=!busy&&Directory.GetParent(pcDir)!=null;
         home.Enabled=upFrame.Enabled=ready&&target!="";
-        connect.Enabled=local.Enabled=!busy;connect.Text=frame==null?"Verbinden":"Trennen";
+        connect.Enabled=local.Enabled=!busy;connect.Text=frame==null?W.Connect:W.Disconnect;
         choose.Visible=folders.Visible=cts==null;stop.Visible=cts!=null;stop.Enabled=true;
-        dest.Text=frame==null?"Noch nicht verbunden":RemotePath();
+        dest.Text=frame==null?W.NotConnected:RemotePath();
         pcPath.Text=pcDir;tip.SetToolTip(pcPath,pcDir);tip.SetToolTip(dest,dest.Text);
         details.Enabled=report.Length>0&&!busy;
         headset.Visible=headset.Items.Count>0;pc.Visible=pc.Items.Count>0;
         empty.Visible=headset.Items.Count==0;blank.Visible=pc.Items.Count==0;
-        empty.Text=frame==null?"Hier erscheint die Ordnerstruktur,\nsobald die Frame verbunden ist.":"Dieser Ordner ist leer.\nDateien vom PC hier ablegen.";
+        empty.Text=frame==null?W.Placeholder:W.DropHere;
         EnabledActions();
     }
     void Disconnect(){if(frame!=null)frame.Dispose();frame=null;headset.Items.Clear();local.Visible=false;connect.Visible=true;target="Downloads";}
     void Lost(Exception error){
         seenUsb=true;Disconnect();retryAt=null;
         if(!automatic||viaLocal||attempts>=3){
-            Set("Verbindung prüfen",error.Message+" Bitte neu verbinden.",false);return;
+            Set(W.CheckConnection,error.Message+W.Retry,false);return;
         }
         int delay=2<<attempts++;
         retryAt=clock().AddSeconds(delay);
-        Set("USB kurz unterbrochen","Neuer Versuch in "+delay+" s. "+error.Message,false);
+        Set(W.Interrupted,W.RetryIn+delay+" s. "+error.Message,false);
     }
     void CheckDevice(){
         if(busy||closed||origin!=null||!scan.Enabled)return;
@@ -494,9 +481,9 @@ Kostenlose Nutzung. Details in LIZENZ.txt und KOMPONENTEN.txt neben der EXE. Eig
             if(path==null){
                 if(!waiting||previous!=null||retryAt.HasValue){
                     Disconnect();previous=null;retryAt=null;attempts=0;waiting=true;
-                    Set(seenUsb?"Windows erkennt die Frame nicht":"Warte auf die Frame",
-                        seenUsb?"Suche läuft. Frame aufwecken, bei Bedarf USB neu verbinden.":
-                        "Entwicklermodus einschalten und USB-Datenkabel anschließen.",false);
+                    Set(seenUsb?W.Missing:W.Waiting,
+                        seenUsb?W.Searching:
+                        W.Enable,false);
                     RefreshState();
                 }
                 return;
@@ -505,25 +492,25 @@ Kostenlose Nutzung. Details in LIZENZ.txt und KOMPONENTEN.txt neben der EXE. Eig
             if(path!=previous){
                 Disconnect();previous=path;attempts=0;retryAt=null;RefreshState();Connect(false);
             }else if(frame==null&&retryAt.HasValue&&clock()>=retryAt.Value)Connect(false);
-        }catch(Exception ex){Disconnect();previous=null;waiting=false;retryAt=null;Set("USB prüfen",ex.Message,false);RefreshState();}
+        }catch(Exception ex){Disconnect();previous=null;waiting=false;retryAt=null;Set(W.CheckUSB,ex.Message,false);RefreshState();}
     }
     internal async void Connect(bool useServer) {
         if(busy||frame!=null)return;
         retryAt=null;viaLocal=useServer;waiting=false;
-        if(automatic){try{previous=findDevice();scan.Start();}catch(Exception x){Set("USB prüfen",x.Message,false);return;}}
+        if(automatic){try{previous=findDevice();scan.Start();}catch(Exception x){Set(W.CheckUSB,x.Message,false);return;}}
         busy=true;local.Visible=false;connect.Visible=true;RefreshState();
-        Set("Verbindung wird geprüft …","Die Frame bitte wach halten.",false);
-        var ui=new Progress<string>(s=>{if(!closed&&busy&&frame==null)Set("Freigabe erforderlich",s,false);});
+        Set(W.Connecting,W.StayAwake,false);
+        var ui=new Progress<string>(s=>{if(!closed&&busy&&frame==null)Set(W.Approval,s,false);});
         try {
             frame=await Task.Run(()=>factory(useServer,((IProgress<string>)ui).Report));
             var root=await Task.Run(()=>frame.Browse(""));
             target=root.Any(x=>x.Relative=="Downloads"&&x.Folder)?"Downloads":"";
             headset.Fill(target==""?root:await Task.Run(()=>frame.Browse(target)));
             attempts=0;seenUsb=true;
-            Set("Frame verbunden",useServer?"USB über lokalen ADB-Dienst":"USB direkt  ·  Kopieren in beide Richtungen",true);
-        } catch(FrameUsb.Busy x){Set("USB belegt",x.Message,false);local.Visible=true;connect.Visible=false;}
+            Set(W.Connected,useServer?W.ViaADB:W.Direct,true);
+        } catch(FrameUsb.Busy x){Set(W.Busy,x.Message,false);local.Visible=true;connect.Visible=false;}
         catch(FrameUsb.Interrupted ex){Lost(ex);}
-        catch(Exception x){Disconnect();Set("Verbindung prüfen",x.Message,false);}
+        catch(Exception x){Disconnect();Set(W.CheckConnection,x.Message,false);}
         finally {busy=false;RefreshState();}
     }
     internal static string SizeText(long n){if(n<1024)return n+" B";if(n<1048576)return (n/1024d).ToString("0.#")+" KB";if(n<1073741824)return (n/1048576d).ToString("0.#")+" MB";return (n/1073741824d).ToString("0.00")+" GB";}
@@ -561,7 +548,7 @@ Kostenlose Nutzung. Details in LIZENZ.txt und KOMPONENTEN.txt neben der EXE. Eig
         bool download=incoming!=null;
         if(busy||frame==null||(download?incoming.Length==0:paths==null||paths.Length==0))return;
         busy=true;cts=new CancellationTokenSource();var token=cts.Token;
-        report="";amount.Width=0;info.Text="Dateiliste wird vorbereitet …";RefreshState();
+        report="";amount.Width=0;info.Text=W.Preparing;RefreshState();
         var summary=new Report();string location=download?"Frame → PC   "+pcDir:"PC → Frame   "+RemotePath();
         string current="";string problem=null;
         try{
@@ -572,25 +559,25 @@ Kostenlose Nutzung. Details in LIZENZ.txt und KOMPONENTEN.txt neben der EXE. Eig
                 current=item.Relative;
                 if(stamp.ElapsedMilliseconds<90&&done>0&&!checking)return;
                 stamp.Restart();
-                long count=summary.Bytes+done;string line=SizeText(count)+" von "+SizeText(total);
+                long count=summary.Bytes+done;string line=SizeText(count)+W.Of+SizeText(total);
                 string name=item.Relative;
                 BeginInvoke((Action)(()=>{if(cts==null||cts.Token!=token)return;
-                    info.Text=(checking?"Prüfe  ":download?"Zum PC   ·   ":"Zur Frame   ·   ")+line+"   ·   "+name;
+                    info.Text=(checking?W.Checking:download?W.ToPC:W.ToFrame)+line+"   ·   "+name;
                     amount.Width=(int)(progress.Width*(total==0?0:Math.Min(1,count/(double)total)));}));
             };
             await Task.Run(()=>{if(download)frame.Receive(pcDir,list,summary,update,token,ConfirmReplace);else frame.Transfer(target,list,summary,update,token,ConfirmReplace);});
             amount.Width=progress.Width;
-            info.Text=(download?"Auf dem PC":"Auf der Frame")+"   ·   "+summary.Good+" geprüft   ·   "+(summary.Replaced>0?summary.Replaced+" ersetzt   ·   ":"")+summary.Skipped+" übersprungen   ·   "+summary.EmptyFolders+" Ordner";
+            info.Text=(download?W.OnPC:W.OnFrame)+"   ·   "+summary.Good+W.Verified+(summary.Replaced>0?summary.Replaced+W.Replaced:"")+summary.Skipped+W.Skipped+summary.EmptyFolders+W.Folders;
             if(download)ReadPC(pcDir);else headset.Fill(await Task.Run(()=>frame.Browse(target)));
         } catch(Exception x){
             bool cancel=x is OperationCanceledException;
-            problem=cancel?"Abgebrochen":x.Message;
-            info.Text=problem+"   ·   "+summary.Good+" geprüft. Details im Bericht.";
+            problem=cancel?W.Cancelled:x.Message;
+            info.Text=problem+"   ·   "+summary.Good+W.SeeReport;
             if(download)ReadPC(pcDir);
             if(x is FrameUsb.Interrupted)Lost(x);
-            else{Disconnect();Set("Bitte erneut verbinden","Der Zielordner der Frame wird neu eingelesen.",false);}
+            else{Disconnect();Set(W.Reconnect,W.Reload,false);}
         } finally{
-            report=location+"\n\nGeprüfte Dateien: "+summary.Good+"\nErsetzt: "+summary.Replaced+"\nÜbersprungen: "+summary.Skipped+
+            report=location+W.Total+summary.Good+W.TotalReplaced+summary.Replaced+W.TotalSkipped+summary.Skipped+
                 (problem!=null?"\n\n"+problem+"\n"+current:"")+"\n\n"+string.Join("\n",summary.Omitted);
             cts.Dispose();cts=null;busy=false;RefreshState();
         }

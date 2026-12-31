@@ -49,7 +49,7 @@ sealed class FrameUsb : IWire {
     internal static string Find(out long arrival) {
         arrival=0;
         var set=SetupDiGetClassDevs(ref adb,null,Zero,0x12);
-        if(set==new IntPtr(-1)) throw new IOException("USB-Geräte konnten nicht gelesen werden.");
+        if(set==new IntPtr(-1)) throw new IOException(W.ReadUSB);
         string match=null;
         try {
             Interface item=new Interface{size=Marshal.SizeOf(typeof(Interface))};
@@ -63,7 +63,7 @@ sealed class FrameUsb : IWire {
                     if(!SetupDiGetDeviceInterfaceDetail(set,ref item,mem,size,out size,ref info)) continue;
                     string path=Marshal.PtrToStringUni(IntPtr.Add(mem,4));
                     if(!Matches(path))continue;
-                    if(match!=null)throw new IOException("Bitte nur eine Steam Frame anschließen.");
+                    if(match!=null)throw new IOException(W.OneDevice);
                     match=path;
                     var key=new Property{fmt=new Guid("83da6326-97a6-4088-9453-a1923f573b29"),id=102};
                     long value;uint type,bytes;
@@ -75,18 +75,18 @@ sealed class FrameUsb : IWire {
     }
     byte input,output; SafeFileHandle handle; IntPtr usb;
     internal sealed class Busy : IOException {
-        public Busy():base("USB belegt. SideQuest schließen oder „ADB nutzen“ wählen."){}
+        public Busy():base(W.CloseSideQuest){}
     }
     internal sealed class Interrupted:IOException {
         internal readonly int Code;
-        internal Interrupted(int code):base("USB-Verbindung unterbrochen (Windows "+code+")."){Code=code;}
+        internal Interrupted(int code):base(W.WinError+code+")."){Code=code;}
         internal Interrupted(string reason):base(reason){}
     }
     static void Check(bool good) {
         if(!good)throw new Interrupted(Marshal.GetLastWin32Error());
     }
     internal FrameUsb(string path) {
-        if(!Matches(path))throw new IOException("Keine passende Frame.");
+        if(!Matches(path))throw new IOException(W.NoMatch);
         try {
             handle=CreateFile(path,0xc0000000,3,Zero,3,0x40000080,Zero);
             if(handle.IsInvalid||!WinUsb_Initialize(handle,out usb)){
@@ -95,12 +95,12 @@ sealed class FrameUsb : IWire {
                 throw new Interrupted(error);
             }
             Descriptor d;Check(WinUsb_QueryInterfaceSettings(usb,0,out d));
-            if(d.cls!=255||d.sub!=66||d.protocol!=1)throw new IOException("Unerwartete USB-Schnittstelle.");
+            if(d.cls!=255||d.sub!=66||d.protocol!=1)throw new IOException(W.Interface);
             for(byte j=0;j<d.endpoints;j++){
                 Pipe p; Check(WinUsb_QueryPipe(usb,0,j,out p));
                 if(p.type==2){if((p.id&128)==0)output=p.id;else input=p.id;}
             }
-            if(input==0||output==0)throw new IOException("USB-Datenkanal fehlt.");
+            if(input==0||output==0)throw new IOException(W.MissingChannel);
             uint timeout=20000,yes=1;
             Check(WinUsb_SetPipePolicy(usb,input,3,4,ref timeout));
             Check(WinUsb_SetPipePolicy(usb,output,3,4,ref timeout));
@@ -113,7 +113,7 @@ sealed class FrameUsb : IWire {
         Restart.Trace("Write "+data.Length);
 #endif
         uint n;Check(WinUsb_WritePipe(usb,output,data,(uint)data.Length,out n,Zero));
-        if(n!=data.Length)throw new Interrupted("USB-Schreibvorgang unvollständig.");
+        if(n!=data.Length)throw new Interrupted(W.WriteIncomplete);
     }
     public byte[] Read(int count) {
 #if USB_TRACE
@@ -123,7 +123,7 @@ sealed class FrameUsb : IWire {
         while(pos<count){
             var b=pos==0?result:new byte[count-pos];
             uint n;Check(WinUsb_ReadPipe(usb,input,b,(uint)b.Length,out n,Zero));
-            if(n==0&&++zeros>3)throw new Interrupted("Leere USB-Antwort.");
+            if(n==0&&++zeros>3)throw new Interrupted(W.EmptyReply);
             if(pos!=0)Buffer.BlockCopy(b,0,result,pos,(int)n);pos+=(int)n;
         }
         return result;

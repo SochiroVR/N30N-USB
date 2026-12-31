@@ -76,7 +76,12 @@ sealed class ActionButton:Button {
             if(!Enabled)using(var dim=new SolidBrush(Color.FromArgb(140,8,13,30)))g.FillPath(dim,shape);
         }
         using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap})
-        using(var ink=new SolidBrush(Enabled?Looks.Light:Looks.Muted))g.DrawString(Text,Font,ink,r,sf);
+        using(var ink=new SolidBrush(Enabled?Looks.Light:Looks.Muted)){
+            float width=g.MeasureString(Text,Font,Int32.MaxValue,sf).Width;
+            if(width<=Width-10)g.DrawString(Text,Font,ink,r,sf);
+            else using(var fit=new Font(Font.FontFamily,Math.Max(1f,Font.Size*(Width-10)/width),Font.Style,Font.Unit))
+                g.DrawString(Text,fit,ink,r,sf);
+        }
         if(Focused&&ShowFocusCues)g.DrawRectangle(Pens.White,4,4,Width-10,Height-10);
     }
 }

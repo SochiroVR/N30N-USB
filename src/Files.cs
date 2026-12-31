@@ -14,19 +14,19 @@ static class Plan {
         var items=new List<Item>();
         foreach(string value in files){
             var path=Path.GetFullPath(value).TrimEnd('\\');
-            if(path.Length<3||path.StartsWith(@"\\",StringComparison.Ordinal))throw new IOException("Bitte lokale Dateien oder Ordner auswählen.");
-            if(path.Split('\\').Any(Frame.IsBin))throw new IOException("Bitte zuerst aus dem N30N-Papierkorb zurückholen.");
+            if(path.Length<3||path.StartsWith(@"\\",StringComparison.Ordinal))throw new IOException(W.LocalFiles);
+            if(path.Split('\\').Any(Frame.IsBin))throw new IOException(W.RestoreFirst);
             Add(path,Path.GetFileName(path),items,cancel);
         }
-        if(items.Count==0)throw new IOException("Keine Dateien ausgewählt.");
+        if(items.Count==0)throw new IOException(W.NoFiles);
         return items;
     }
     static void Add(string path,string relative,List<Item> items,CancellationToken cancel) {
         cancel.ThrowIfCancellationRequested();
-        if(items.Count>=100000)throw new IOException("Bitte weniger als 100.000 Einträge pro Durchgang wählen.");
+        if(items.Count>=100000)throw new IOException(W.Limit);
         Frame.Validate(relative);
         var attr=File.GetAttributes(path);
-        if((attr&FileAttributes.ReparsePoint)!=0)throw new IOException("Verknüpfungen oder Cloud-Platzhalter bitte vorher lokal kopieren.");
+        if((attr&FileAttributes.ReparsePoint)!=0)throw new IOException(W.Links);
         bool dir=(attr&FileAttributes.Directory)!=0;
         items.Add(new Item{Source=path,Relative=relative,Folder=dir,Size=dir?0:new FileInfo(path).Length});
         if(dir)foreach(string child in Directory.EnumerateFileSystemEntries(path))if(!Frame.IsBin(Path.GetFileName(child)))Add(child,relative+"/"+Path.GetFileName(child),items,cancel);
@@ -45,7 +45,7 @@ sealed partial class Frame : IDisposable {
         try {
             string check=Run("test \"$(id -un)\" = steamos && grep -qx 'ID=steamos' /etc/os-release && "+
                 "grep -Eq '^VARIANT_ID=\"?vr\"?$' /etc/os-release && test -d "+Home+" && printf FRAME_OK");
-            if(check!="FRAME_OK")throw new IOException("Das Gerät meldet sich nicht als Steam Frame.");
+            if(check!="FRAME_OK")throw new IOException(W.UnknownDevice);
         }catch{link.Dispose();throw;}
     }
     public void Dispose(){link.Dispose();}
@@ -53,7 +53,7 @@ sealed partial class Frame : IDisposable {
         using(var c=link.Open("shell:"+command))
         using(var m=new MemoryStream()){
             for(byte[] b;(b=c.Read())!=null;){
-                if(m.Length+b.Length>2097152)throw new IOException("Der Ordner enthält zu viele Einträge.");
+                if(m.Length+b.Length>2097152)throw new IOException(W.TooMany);
                 m.Write(b,0,b.Length);
             }
             return Bytes.Utf.GetString(m.ToArray()).TrimEnd('\r','\n');
@@ -63,7 +63,7 @@ sealed partial class Frame : IDisposable {
         if(string.IsNullOrEmpty(name)||name.Length>3000||name.Contains("\\")||
             name.Any(c=>char.IsControl(c)||c=='\u202e'||c=='\u202d')||
             name.Split('/').Any(s=>s.Length==0||s=="."||s==".."||Bytes.Text(s).Length>255))
-            throw new IOException("Ungültiger oder zu langer Name im gewählten Pfad.");
+            throw new IOException(W.InvalidName);
     }
     internal static string Q(string value){return "'"+value.Replace("'","'\\''")+"'";}
     static string Enter(string folder,bool create) {
@@ -77,13 +77,13 @@ sealed partial class Frame : IDisposable {
                 cmd+="cd -P "+q+" || exit 1; ";
             }
         }
-        if(Bytes.Text(cmd).Length>3000)throw new IOException("Ziel zu tief verschachtelt.");
+        if(Bytes.Text(cmd).Length>3000)throw new IOException(W.DeepPath);
         return cmd;
     }
     internal string[] Folders(string folder) {
         string list=Run(Enter(folder,false)+"printf 'DIRS\\0'; find . -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\\0' && printf 'END'");
         if(!list.StartsWith("DIRS\0",StringComparison.Ordinal)||!list.EndsWith("\0END",StringComparison.Ordinal))
-            throw new IOException("Der Ordner konnte nicht geöffnet werden.");
+            throw new IOException(W.CannotOpen);
         return list.Split('\0').Skip(1).Reverse().Skip(1).Where(x=>x.Length>0&&!x.Any(char.IsControl)&&!x.Contains("/")&&!x.StartsWith(".")).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
     string Prepare(string target,string name,string staging) {
@@ -95,11 +95,11 @@ sealed partial class Frame : IDisposable {
     }
     string Upload(Item item,string file,Action<long> progress,CancellationToken stop) {
         var spec=Bytes.Text(file+",33188");
-        if(spec.Length>1024)throw new IOException("Zielpfad für das USB-Protokoll zu lang.");
+        if(spec.Length>1024)throw new IOException(W.LongTarget);
         using(var input=new FileStream(item.Source,FileMode.Open,FileAccess.Read,FileShare.Read,65536,FileOptions.SequentialScan))
         using(var hash=SHA256.Create())
         using(var sync=link.Open("sync:")){
-            if(input.Length!=item.Size)throw new IOException("Dateigröße hat sich geändert. Bitte erneut versuchen.");
+            if(input.Length!=item.Size)throw new IOException(W.SizeChanged);
             sync.Send(Block("SEND",spec));
             var buffer=new byte[65536];int n;long sent=0;
             while((n=input.Read(buffer,0,buffer.Length))>0){
@@ -115,10 +115,10 @@ sealed partial class Frame : IDisposable {
             byte[] answer=new byte[0];
             while(answer.Length<8){
                 var data=sync.Read();
-                if(data==null||data.Length==0||data.Length>65536)throw new IOException("Keine USB-Bestätigung.");
+                if(data==null||data.Length==0||data.Length>65536)throw new IOException(W.NoAck);
                 answer=Bytes.Join(answer,data);
             }
-            if(BitConverter.ToUInt32(answer,0)!=Bytes.Tag("OKAY"))throw new IOException("Schreiben fehlgeschlagen. Speicherplatz und Zugriffsrechte prüfen.");
+            if(BitConverter.ToUInt32(answer,0)!=Bytes.Tag("OKAY"))throw new IOException(W.WriteFailed);
             sync.Send(Bytes.Join(Bytes.Text("QUIT"),Bytes.Words(0)));
             return BitConverter.ToString(hash.Hash).Replace("-","").ToLowerInvariant();
         }
@@ -129,7 +129,7 @@ sealed partial class Frame : IDisposable {
             stop.ThrowIfCancellationRequested();Validate(item.Relative);
             var rel=folder.Length==0?item.Relative:folder+"/"+item.Relative;
             if(item.Folder){
-                if(Run(Enter(rel,true)+"printf OK")!="OK")throw new IOException("Ordner nicht beschreibbar oder bereits als Datei vorhanden.");
+                if(Run(Enter(rel,true)+"printf OK")!="OK")throw new IOException(W.NotFolder);
                 report.EmptyFolders++;continue;
             }
             int split=rel.LastIndexOf('/');
@@ -157,13 +157,13 @@ sealed partial class Frame : IDisposable {
                     stop.ThrowIfCancellationRequested();update(item,item.Size,true);
                     string prefix=Enter(dir,false);
                     string actual=Run(prefix+"sha256sum < "+temp);
-                    if(!actual.StartsWith(digest+" ",StringComparison.Ordinal))throw new IOException("Dateiprüfung fehlgeschlagen. Zieldatei wurde nicht angelegt.");
+                    if(!actual.StartsWith(digest+" ",StringComparison.Ordinal))throw new IOException(W.VerifyFailed);
                     stop.ThrowIfCancellationRequested();
                     string q=Q("./"+name);
                     if(fingerprint!=null){
                         string test=regular+"test \"$("+stat+")\" = "+Q(fingerprint)+" && ";
                         result=Run(prefix+test+"mv -fT -- "+temp+" "+q+" && printf SAVED");
-                        if(result!="SAVED")throw new IOException("Ziel hat sich geändert oder Ersetzen ist nicht möglich: "+rel);
+                        if(result!="SAVED")throw new IOException(W.CannotReplace+rel);
                         report.Replaced++;
                     }else result=Run(prefix+"if ln -T "+temp+" "+q+" 2>/dev/null; then printf SAVED; elif test -e "+q+" || test -L "+q+"; then printf EXISTS; fi");
                 } finally {
@@ -173,7 +173,7 @@ sealed partial class Frame : IDisposable {
             if(result=="EXISTS"){
                 report.Skipped++;report.Omitted.Add(item.Relative);
             }else if(result=="SAVED")report.Good++;
-            else throw new IOException("Ziel nicht beschreibbar. Einen anderen Ordner auswählen.");
+            else throw new IOException(W.NoWrite);
             report.Bytes+=item.Size;
         }
     }
