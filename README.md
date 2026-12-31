@@ -1,4 +1,4 @@
-# N30N USB für die Steam Frame
+# N30N USB für Steam Frame
 
 Eine Aufnahme auf den Desktop ziehen oder einen Ordner vom PC auf die Steam Frame kopieren. **N30N USB** zeigt links den PC und rechts die Frame. Über beiden Listen steht der aktuelle Pfad. So siehst du vor dem Kopieren, wo die Dateien landen.
 
@@ -6,8 +6,8 @@ Eine Aufnahme auf den Desktop ziehen oder einen Ordner vom PC auf die Steam Fram
 
 | Paket | Prüfsumme |
 | --- | --- |
-| [**Windows 64 Bit · x64**](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.0/N30N-USB-1.0.0-win-x64.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.0/N30N-USB-1.0.0-win-x64.zip.sha256) |
-| [Windows 32 Bit · x86](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.0/N30N-USB-1.0.0-win-x86.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.0/N30N-USB-1.0.0-win-x86.zip.sha256) |
+| [**Windows 64 Bit · x64**](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x64.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x64.zip.sha256) |
+| [Windows 32 Bit · x86](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x86.zip) | [SHA-256](https://github.com/SochiroVR/N30N-USB/releases/download/v1.0.1/N30N-USB-Steam-Frame-1.0.1-win-x86.zip.sha256) |
 
 Unter **Windows → Einstellungen → System → Info** findest du deinen Systemtyp. Lade das passende Windows-Paket herunter. Die von GitHub automatisch erzeugten Archive „Source code“ enthalten nur die Projektdateien.
 
@@ -46,9 +46,9 @@ Zum Bauen brauchst du Windows x64, das .NET 8 SDK und .NET Framework 4.8 oder ne
 .\qa\TestRestart.ps1
 ```
 
-Die Pakete entstehen im Projektordner, die entpackten Dateien unter `dist\1.0.0`. Mit `.\build.ps1 -Arch x64` baust du nur die Anwendung. Die Tests laufen mit einer simulierten Frame.
+Die Pakete entstehen im Projektordner, die entpackten Dateien unter `dist\1.0.1`. Mit `.\build.ps1 -Arch x64` baust du nur die Anwendung. Die Tests laufen mit einer simulierten Frame.
 
-**Stand 1.0.0** — je 147 Prüfungen für x64 und x86 sowie sechs simulierte App-Neustarts unter Windows x64. USB-Transfer, Drag & Drop, Dateiaktionen und erneutes Öffnen wurden mit Vorversionen an einer echten Frame getestet. Der 32-Bit-Build wurde als 32-Bit-Prozess unter 64-Bit-Windows geprüft. Ein separates 32-Bit-Windows und der optionale lokale ADB-Modus wurden nicht praktisch getestet.
+**Stand 1.0.1** — je 147 Prüfungen für x64 und x86 sowie sechs simulierte App-Neustarts unter Windows x64. USB-Transfer, Drag & Drop, Dateiaktionen und erneutes Öffnen wurden mit Vorversionen an einer echten Frame getestet. Der 32-Bit-Build wurde als 32-Bit-Prozess unter 64-Bit-Windows geprüft. Ein separates 32-Bit-Windows und der optionale lokale ADB-Modus wurden nicht praktisch getestet.
 
 ## Lizenz
 

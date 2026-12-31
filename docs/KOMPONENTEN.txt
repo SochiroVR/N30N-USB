@@ -1,4 +1,4 @@
-﻿N30N USB 1.0.0   |   Bestandteile des Windows-Pakets
+﻿N30N USB für Steam Frame 1.0.1   |   Bestandteile des Windows-Pakets
 
 Anwendung und Gestaltung
 • Die Programmteile für Fenster, Dateitransfer und USB-Protokoll wurden für

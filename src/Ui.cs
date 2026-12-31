@@ -15,11 +15,11 @@ using Timer=System.Windows.Forms.Timer;
 
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyCompany("N30N Gaming")]
-[assembly: AssemblyTitle("N30N USB")]
-[assembly: AssemblyProduct("N30N USB")]
+[assembly: AssemblyTitle("N30N USB für Steam Frame")]
+[assembly: AssemblyProduct("N30N USB für Steam Frame")]
 [assembly: AssemblyDescription("Lokaler Dateitransfer zur Steam Frame")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 namespace N30N {
 static class Looks {
@@ -219,7 +219,7 @@ sealed partial class Window:SystemWindow {
     const string marker="N30N.USB.InternalSelection";
     internal Window(Func<bool,Action<string>,Frame> factory,bool auto,string startPC=null){
         this.factory=factory;automatic=auto;
-        Looks.Setup(this,"N30N USB   ·   Dateitransfer",960,612);StartPosition=FormStartPosition.CenterScreen;
+        Looks.Setup(this,"N30N USB für Steam Frame   ·   Dateitransfer",960,612);StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.Sizable;MaximizeBox=MinimizeBox=true;SizeGripStyle=SizeGripStyle.Auto;
         DoubleBuffered=true;ResizeRedraw=true;
         string profile=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -254,7 +254,7 @@ sealed partial class Window:SystemWindow {
         progress=new Panel{Bounds=new Rectangle(30,536,898,4),BackColor=Looks.Border};Controls.Add(progress);
         amount=Looks.Label(progress,"",0,0,0,4,10,Looks.Mint);amount.BackColor=Looks.Mint;
         info=Looks.Label(this,"Zum Kopieren in die andere Liste oder in den Explorer ziehen.",30,546,775,52,15,Looks.Light);
-        version=Looks.Label(this,"v1.0.0",805,546,124,52,13,Looks.Muted,true);version.TextAlign=ContentAlignment.MiddleRight;
+        version=Looks.Label(this,"v1.0.1",805,546,124,52,13,Looks.Muted,true);version.TextAlign=ContentAlignment.MiddleRight;
         const string domain="n30n-gaming.de";
         const string lead="VR-Preise vergleichen und unsere Guides entdecken auf ";
         site=new LinkLabel{
@@ -423,7 +423,7 @@ sealed partial class Window:SystemWindow {
             dialog.CancelButton=close;dialog.ResumeLayout(true);dialog.ShowDialog(this);
         }
     }
-    internal const string HelpText=@"N30N USB  •  1.0.0  •  Windows
+    internal const string HelpText=@"N30N USB für Steam Frame  •  1.0.1  •  Windows
 
 1. Auf der Frame unter Steam → Einstellungen → System den Entwicklermodus einschalten. USB-Datenkabel hinten am Kopfband mit dem PC verbinden. Frame wach halten.
 2. Wenn die Brille fragt, den eigenen PC bestätigen. Bei „USB belegt“ SideQuest schließen oder das bereits laufende lokale ADB bewusst auswählen.
